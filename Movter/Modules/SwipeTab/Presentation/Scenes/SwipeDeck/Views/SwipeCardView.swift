@@ -92,6 +92,8 @@ final class SwipeCardView: UIView {
     )
 
     private var panStartCenter: CGPoint?
+    /// Largest distance reached during the current pan, in points.
+    private var peakPanTranslation: CGFloat = 0
     private(set) var hasCommitted = false
     private(set) var lastCommittedDirection: SwipeDirection?
     private(set) var didTriggerThresholdHaptic = false
@@ -120,8 +122,12 @@ final class SwipeCardView: UIView {
         super.init(frame: .zero)
         setupUI()
         configure()
-        addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:))))
-        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(handleTap)))
+        let panRecognizer = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
+        let tapRecognizer = UITapGestureRecognizer(target: self, action: #selector(handleTap))
+        // Without this both recognizers can report the same touch as a tap.
+        tapRecognizer.require(toFail: panRecognizer)
+        addGestureRecognizer(panRecognizer)
+        addGestureRecognizer(tapRecognizer)
     }
 
     deinit {
@@ -352,19 +358,30 @@ final class SwipeCardView: UIView {
         return min(abs(translationX) / threshold, 1.0)
     }
 
+    /// `peakTranslation` is the largest distance the finger ever reached during the pan.
+    /// The tap tolerance exists to catch a tap the pan recognizer also claimed, so it has
+    /// to look at the whole gesture: a 100 pt drag brought back to centre ends within the
+    /// tolerance but is a drag, not a tap, and must spring back instead of navigating.
     nonisolated static func evaluatePanRelease(
         translation: CGPoint,
         velocity: CGPoint,
         cardWidth: CGFloat,
-        isCancelled: Bool = false
+        isCancelled: Bool = false,
+        peakTranslation: CGFloat? = nil
     ) -> PanReleaseDecision {
         guard !isCancelled else { return .springBack }
         guard translation.x.isFinite, translation.y.isFinite,
               velocity.x.isFinite, velocity.y.isFinite else {
             return .springBack
         }
-        if abs(translation.x) < tapMovementTolerance && abs(translation.y) < tapMovementTolerance {
+        let peak = peakTranslation ?? max(abs(translation.x), abs(translation.y))
+        if abs(translation.x) < tapMovementTolerance,
+           abs(translation.y) < tapMovementTolerance,
+           peak < tapMovementTolerance {
             return .tap
+        }
+        if abs(translation.x) < tapMovementTolerance, abs(translation.y) < tapMovementTolerance {
+            return .springBack
         }
         guard cardWidth > 0, cardWidth.isFinite else { return .springBack }
 
@@ -403,6 +420,7 @@ final class SwipeCardView: UIView {
         switch state {
         case .began:
             panStartCenter = center
+            peakPanTranslation = 0
             didTriggerThresholdHaptic = false
             impactGenerator.prepare()
 
@@ -413,6 +431,7 @@ final class SwipeCardView: UIView {
                 panStartCenter = startCenter
             }
 
+            peakPanTranslation = max(peakPanTranslation, max(abs(translation.x), abs(translation.y)))
             center = CGPoint(x: startCenter.x + translation.x, y: startCenter.y + translation.y)
             let rotation = (translation.x / Self.rotationDivisor).clamped(to: -Self.maxRotation...Self.maxRotation)
             transform = CGAffineTransform(rotationAngle: rotation)
@@ -437,7 +456,8 @@ final class SwipeCardView: UIView {
                 translation: translation,
                 velocity: velocity,
                 cardWidth: bounds.width,
-                isCancelled: false
+                isCancelled: false,
+                peakTranslation: peakPanTranslation
             )
             switch decision {
             case .tap:
@@ -445,6 +465,7 @@ final class SwipeCardView: UIView {
                     center = startCenter
                 }
                 panStartCenter = nil
+                peakPanTranslation = 0
                 transform = .identity
                 likeDestinationView.alpha = 0
                 passDestinationView.alpha = 0
@@ -504,6 +525,7 @@ final class SwipeCardView: UIView {
         guard !hasCommitted else { return }
         let targetCenter = panStartCenter ?? center
         panStartCenter = nil
+        peakPanTranslation = 0
         didTriggerThresholdHaptic = false
 
         UIView.animate(
