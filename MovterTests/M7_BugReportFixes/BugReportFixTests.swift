@@ -239,12 +239,13 @@ final class BugReportFixTests: XCTestCase {
         )
 
         viewModel.start()
-        await Self.settle()
+        await Self.waitUntil { viewModel.items.count == 20 }
         XCTAssertEqual(viewModel.items.count, 20)
 
         // Page 2 fails: the screen keeps its results and stays in the results state.
         viewModel.loadNextPage()
-        await Self.settle()
+        await Self.waitUntil { discoverUseCase.requestedPages.contains(2) }
+        await Self.waitUntil { viewModel.didFail }
         XCTAssertEqual(viewModel.items.count, 20)
         XCTAssertEqual(viewModel.state, .results)
 
@@ -257,7 +258,7 @@ final class BugReportFixTests: XCTestCase {
             )
         )
         viewModel.loadNextPage()
-        await Self.settle()
+        await Self.waitUntil { viewModel.items.count == 40 }
         XCTAssertEqual(viewModel.items.count, 40)
     }
 
@@ -275,20 +276,22 @@ final class BugReportFixTests: XCTestCase {
         )
 
         viewModel.start()
-        await Self.settle()
+        await Self.waitUntil { viewModel.items.count == 5 }
 
-        for _ in 0..<4 {
+        for attempt in 1...4 {
             viewModel.loadNextPage()
-            await Self.settle()
+            await Self.waitUntil {
+                discoverUseCase.requestedPages.filter { $0 == 2 }.count >= min(attempt, 3)
+            }
         }
         let callsAfterGivingUp = discoverUseCase.requestedPages.count
 
         viewModel.loadNextPage()
-        await Self.settle()
+        await Self.waitUntil(timeout: 0.2) { false }
         XCTAssertEqual(discoverUseCase.requestedPages.count, callsAfterGivingUp)
 
         viewModel.retry()
-        await Self.settle()
+        await Self.waitUntil { discoverUseCase.requestedPages.count > callsAfterGivingUp }
         XCTAssertGreaterThan(discoverUseCase.requestedPages.count, callsAfterGivingUp)
     }
 
@@ -377,12 +380,18 @@ final class BugReportFixTests: XCTestCase {
 // MARK: - Helpers
 
 private extension BugReportFixTests {
-    /// Lets the view model's detached `Task` / `MainActor.run` hops finish.
-    static func settle() async {
-        for _ in 0..<8 {
+    /// Polls until `condition` holds, so the view model's detached `Task` /
+    /// `MainActor.run` hops don't need a fixed sleep to land.
+    static func waitUntil(
+        timeout: TimeInterval = 2,
+        _ condition: () async -> Bool
+    ) async {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if await condition() { return }
             await Task.yield()
+            try? await Task.sleep(nanoseconds: 2_000_000)
         }
-        try? await Task.sleep(nanoseconds: 20_000_000)
     }
 }
 
