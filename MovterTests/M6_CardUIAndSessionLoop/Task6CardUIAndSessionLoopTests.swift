@@ -547,18 +547,41 @@ final class Task6CardUIAndSessionLoopTests: UserDefaultsTestCase {
         let liked = TestFixtures.makeMedia(id: 501, title: "Liked")
         let passed = TestFixtures.makeMedia(id: 502, title: "Passed")
 
-        try await swipeUseCase.execute(media: liked, direction: .like)
-        try await swipeUseCase.execute(media: passed, direction: .pass)
+        let replacedByLike = try await swipeUseCase.execute(media: liked, direction: .like)
+        let replacedByPass = try await swipeUseCase.execute(media: passed, direction: .pass)
+        XCTAssertNil(replacedByLike)
+        XCTAssertNil(replacedByPass)
 
-        try await undoUseCase.execute(media: passed, direction: .pass)
+        try await undoUseCase.execute(media: passed, direction: .pass, restoring: replacedByPass)
         XCTAssertNil(seenRepo.fetchHistoryEntries()[502])
         XCTAssertTrue(watchlistRepo.removedWatchlistMediaIDs.isEmpty)
 
-        try await undoUseCase.execute(media: liked, direction: .like)
+        try await undoUseCase.execute(media: liked, direction: .like, restoring: replacedByLike)
         XCTAssertNil(seenRepo.fetchHistoryEntries()[501])
         XCTAssertEqual(watchlistRepo.removedWatchlistMediaIDs, [501])
         let remainingWatchlist = try await watchlistRepo.fetchAll(list: .watchlist)
         XCTAssertTrue(remainingWatchlist.isEmpty)
+    }
+
+    func test_UndoSwipeCardUseCase_RestoresPreviousPassHistoryInsteadOfDeletingIt() async throws {
+        let dataSource = UserDefaultsSeenFilmsDataSource(defaults: defaults)
+        let seenRepo = DefaultSeenFilmsRepository(localDataSource: dataSource)
+        let watchlistRepo = MockWatchlistRepository()
+        let swipeUseCase = DefaultSwipeCardUseCase(seenFilmsRepository: seenRepo, watchlistRepository: watchlistRepo)
+        let undoUseCase = DefaultUndoSwipeCardUseCase(seenFilmsRepository: seenRepo, watchlistRepository: watchlistRepo)
+        let media = TestFixtures.makeMedia(id: 601, title: "Twice Passed")
+
+        try await swipeUseCase.execute(media: media, direction: .pass)
+        let replaced = try await swipeUseCase.execute(media: media, direction: .pass)
+        XCTAssertEqual(seenRepo.fetchHistoryEntries()[601]?.passCount, 2)
+
+        try await undoUseCase.execute(media: media, direction: .pass, restoring: replaced)
+
+        // The first pass must survive the undo, cooldown and "passed twice" rule included.
+        let entry = seenRepo.fetchHistoryEntries()[601]
+        XCTAssertEqual(entry?.passCount, 1)
+        XCTAssertEqual(entry?.lastDirection, .pass)
+        XCTAssertTrue(seenRepo.fetchExcludedIDs(asOf: Date()).contains(601))
     }
 
     func test_SwipeViewFactory_WiresUndoUseCaseAndArtworkPrefetcher() async throws {

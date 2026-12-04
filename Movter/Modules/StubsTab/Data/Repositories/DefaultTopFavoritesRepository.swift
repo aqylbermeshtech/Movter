@@ -21,4 +21,8 @@ final class DefaultTopFavoritesRepository: TopFavoritesRepository {
     func saveTopFavorites(_ films: [FavoriteFilm]) async {
         localDataSource.save(films)
     }
+
+    func mutateTopFavorites(_ transform: @escaping (inout [FavoriteFilm]) -> Void) async -> [FavoriteFilm] {
+        localDataSource.mutate(transform)
+    }
 }

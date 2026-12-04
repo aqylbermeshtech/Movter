@@ -11,21 +11,19 @@ import MovterCore
 
 
 public protocol NetworkServiceProtocol {
-    /// Performs an authenticated request through Alamofire interceptors (auth, retry, logging).
+    /// Performs a request through the Alamofire session: request IDs, retry with backoff
+    /// on 429/5xx/timeouts, and HTTP logging.
     func request(_ request: URLRequest) async throws -> (Data, URLResponse)
-    /// Performs a plain, unauthenticated request via URLSession — no interceptors, no auth headers.
-    func plainRequest(_ request: URLRequest) async throws -> (Data, URLResponse)
 }
 
 public final class NetworkService: NetworkServiceProtocol {
     public static let shared = NetworkService()
-    
+
     private let session: Session
     private let logger: LoggerProtocol
-    
-    private init() {
-        let resolvedLogger = DIContainer.shared.resolve(LoggerProtocol.self) ?? Logger()
-        self.logger = resolvedLogger
+
+    public init(logger: LoggerProtocol = Logger()) {
+        self.logger = logger
 
         let configuration = URLSessionConfiguration.default
         configuration.timeoutIntervalForRequest = 30.0
@@ -33,8 +31,8 @@ public final class NetworkService: NetworkServiceProtocol {
         configuration.urlCache = URLCache.shared
         configuration.requestCachePolicy = .useProtocolCachePolicy
 
-        let loggingInterceptor = LoggingInterceptor(logger: resolvedLogger)
-        let errorInterceptor = ErrorHandlingInterceptor(logger: resolvedLogger)
+        let loggingInterceptor = LoggingInterceptor(logger: logger)
+        let errorInterceptor = ErrorHandlingInterceptor(logger: logger)
 
         self.session = Session(
             configuration: configuration,
@@ -46,18 +44,7 @@ public final class NetworkService: NetworkServiceProtocol {
         )
     }
 
-    // MARK: - Plain (unauthenticated) session
-
-    private static let plainSession: URLSession = {
-        let config = URLSessionConfiguration.default
-        config.timeoutIntervalForRequest = 30.0
-        config.timeoutIntervalForResource = 60.0
-        config.urlCache = URLCache.shared
-        config.requestCachePolicy = .useProtocolCachePolicy
-        return URLSession(configuration: config)
-    }()
-
-    // MARK: - Authenticated request (Alamofire)
+    // MARK: - Request (Alamofire)
 
     public func request(_ request: URLRequest) async throws -> (Data, URLResponse) {
         return try await withCheckedThrowingContinuation { continuation in
@@ -82,22 +69,6 @@ public final class NetworkService: NetworkServiceProtocol {
                     }
                 }
         }
-    }
-
-    // MARK: - Plain request (no auth, no interceptors)
-
-    public func plainRequest(_ request: URLRequest) async throws -> (Data, URLResponse) {
-        let (data, response) = try await Self.plainSession.data(for: request)
-        guard let http = response as? HTTPURLResponse else {
-            throw NetworkError.invalidResponse
-        }
-        guard (200...299).contains(http.statusCode) else {
-            if let apiError = NetworkError.fromResponseBody(data, statusCode: http.statusCode) {
-                throw apiError
-            }
-            throw NetworkError.serverError(http.statusCode)
-        }
-        return (data, http)
     }
 }
 

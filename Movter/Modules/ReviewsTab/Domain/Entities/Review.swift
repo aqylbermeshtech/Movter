@@ -10,6 +10,9 @@ import Foundation
 struct Review: Codable, Equatable {
 
     static let scoreRange = 1...10
+    /// Lives here rather than on the editor view model: the domain layer validates
+    /// against it, and the domain must not depend on presentation.
+    static let maxReviewLength = 2000
 
     let id: UUID
     var filmTitle: String
@@ -21,6 +24,8 @@ struct Review: Codable, Equatable {
     var reviewText: String
     let createdAt: Date
     var updatedAt: Date
+    /// TMDB genre IDs, kept so the taste engine has a genre signal for reviews.
+    var genreIDs: [Int]?
 
     init(
         id: UUID = UUID(),
@@ -32,7 +37,8 @@ struct Review: Codable, Equatable {
         score: Int,
         reviewText: String = "",
         createdAt: Date = Date(),
-        updatedAt: Date = Date()
+        updatedAt: Date = Date(),
+        genreIDs: [Int]? = nil
     ) {
         self.id = id
         self.filmTitle = filmTitle
@@ -44,6 +50,7 @@ struct Review: Codable, Equatable {
         self.reviewText = reviewText
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+        self.genreIDs = genreIDs
     }
 
     init(from media: Media, score: Int, reviewText: String = "") {
@@ -54,7 +61,8 @@ struct Review: Codable, Equatable {
             posterPath: media.posterPath,
             backdropPath: media.backdropPath,
             score: score,
-            reviewText: reviewText
+            reviewText: reviewText,
+            genreIDs: media.genreIds
         )
     }
 

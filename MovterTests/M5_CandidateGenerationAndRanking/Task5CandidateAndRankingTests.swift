@@ -71,19 +71,6 @@ final class Task5CandidateAndRankingTests: XCTestCase {
         XCTAssertEqual(service.requestedSimilarIDs, [99])
     }
 
-    func test_PopularMoviesRepository_DefaultExtensionsSupportLegacyMinimalStubs() async throws {
-        let stub = MinimalPopularOnlyRepository(items: [TestFixtures.makeMedia(id: 1)])
-
-        let popular = try await stub.fetchPopularMovies(page: 1)
-        let discover = try await stub.fetchDiscoverMovies(query: .swipeTrendingThisWeek, page: 1)
-        let similar = try await stub.fetchSimilarMovies(for: 42)
-
-        XCTAssertEqual(popular.items.map(\.id), [1])
-        XCTAssertTrue(discover.items.isEmpty)
-        XCTAssertTrue(discover.isLastPage)
-        XCTAssertTrue(similar.isEmpty)
-    }
-
     // MARK: - Bayesian Rating & Base Score Math
 
     func test_BayesianRating_MatchesFormulaAtZero250AndHighVotes() {
@@ -478,17 +465,5 @@ final class Task5CandidateAndRankingTests: XCTestCase {
         } catch {
             XCTFail("Unexpected error: \(error)")
         }
-    }
-}
-
-private final class MinimalPopularOnlyRepository: PopularMoviesRepository {
-    private let items: [Media]
-
-    init(items: [Media]) {
-        self.items = items
-    }
-
-    func fetchPopularMovies(page: Int) async throws -> MediaPage {
-        MediaPage(items: items, isLastPage: true)
     }
 }

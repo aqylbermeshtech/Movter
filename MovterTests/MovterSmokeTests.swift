@@ -151,6 +151,14 @@ private final class StubPopularMoviesRepository: PopularMoviesRepository {
     func fetchPopularMovies(page: Int) async throws -> MediaPage {
         MediaPage(items: items, isLastPage: true)
     }
+
+    func fetchDiscoverMovies(query: DiscoverQuery, page: Int) async throws -> MediaPage {
+        MediaPage(items: [], isLastPage: true)
+    }
+
+    func fetchSimilarMovies(for movieID: Int) async throws -> [Media] {
+        []
+    }
 }
 
 private final class StubWatchlistRepository: WatchlistRepository {

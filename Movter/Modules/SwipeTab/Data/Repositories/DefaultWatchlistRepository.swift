@@ -10,7 +10,9 @@ import Foundation
 final class DefaultWatchlistRepository: WatchlistRepository {
 
     private let localDataSource: WatchlistLocalDataSource
-    private let queue = DispatchQueue(label: "com.nurtore.movter.watchlist.repository")
+    /// Shared across instances: the app builds this repository ad hoc per screen, so a
+    /// per-instance queue would serialize an instance only against itself.
+    private static let queue = DispatchQueue(label: "com.nurtore.movter.watchlist.repository")
 
     init(localDataSource: WatchlistLocalDataSource = LocalFileWatchlistDataSource()) {
         self.localDataSource = localDataSource
@@ -19,49 +21,24 @@ final class DefaultWatchlistRepository: WatchlistRepository {
     // MARK: - List Queries & Mutations
 
     func fetchAll(list: WatchlistPresentationType) async throws -> [WatchlistItem] {
-        try await withCheckedThrowingContinuation { continuation in
-            queue.async {
-                do {
-                    let items = try self.localDataSource.loadItems(listName: list.storageName).sorted { $0.addedAt > $1.addedAt }
-                    continuation.resume(returning: items)
-                } catch {
-                    continuation.resume(throwing: error)
-                }
-            }
+        try await perform {
+            try self.localDataSource.loadItems(listName: list.storageName).sorted { $0.addedAt > $1.addedAt }
         }
     }
 
     func save(_ item: WatchlistItem, to list: WatchlistPresentationType) async throws {
-        try await withCheckedThrowingContinuation { continuation in
-            queue.async {
-                do {
-                    var items = try self.localDataSource.loadItems(listName: list.storageName)
-                    if let index = items.firstIndex(where: { $0.tmdbID == item.tmdbID }) {
-                        items[index] = item
-                    } else {
-                        items.append(item)
-                    }
-                    try self.localDataSource.saveItems(items, listName: list.storageName)
-                    continuation.resume()
-                } catch {
-                    continuation.resume(throwing: error)
-                }
+        try await mutate(list: list) { items in
+            if let index = items.firstIndex(where: { $0.tmdbID == item.tmdbID }) {
+                items[index] = item
+            } else {
+                items.append(item)
             }
         }
     }
 
     func delete(id: UUID, from list: WatchlistPresentationType) async throws {
-        try await withCheckedThrowingContinuation { continuation in
-            queue.async {
-                do {
-                    var items = try self.localDataSource.loadItems(listName: list.storageName)
-                    items.removeAll { $0.id == id }
-                    try self.localDataSource.saveItems(items, listName: list.storageName)
-                    continuation.resume()
-                } catch {
-                    continuation.resume(throwing: error)
-                }
-            }
+        try await mutate(list: list) { items in
+            items.removeAll { $0.id == id }
         }
     }
 
@@ -83,9 +60,8 @@ final class DefaultWatchlistRepository: WatchlistRepository {
     }
 
     func removeFromWatchlist(mediaId: Int) async throws {
-        let items = try await fetchAll(list: .watchlist)
-        if let target = items.first(where: { $0.tmdbID == mediaId }) {
-            try await delete(id: target.id, from: .watchlist)
+        try await mutate(list: .watchlist) { items in
+            items.removeAll { $0.tmdbID == mediaId }
         }
     }
 
@@ -95,10 +71,31 @@ final class DefaultWatchlistRepository: WatchlistRepository {
     }
 
     func unmarkAsWatched(mediaId: Int) async throws {
-        let items = try await fetchAll(list: .watched)
-        if let target = items.first(where: { $0.tmdbID == mediaId }) {
-            try await delete(id: target.id, from: .watched)
+        try await mutate(list: .watched) { items in
+            items.removeAll { $0.tmdbID == mediaId }
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func mutate(
+        list: WatchlistPresentationType,
+        _ transform: @escaping (inout [WatchlistItem]) -> Void
+    ) async throws {
+        try await perform {
+            try self.localDataSource.mutateItems(listName: list.storageName, transform)
+        }
+    }
+
+    private func perform<T>(_ work: @escaping () throws -> T) async throws -> T {
+        try await withCheckedThrowingContinuation { continuation in
+            Self.queue.async {
+                do {
+                    continuation.resume(returning: try work())
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
         }
     }
 }
-

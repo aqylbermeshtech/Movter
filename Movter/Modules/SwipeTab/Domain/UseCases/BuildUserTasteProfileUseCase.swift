@@ -32,7 +32,9 @@ final class DefaultBuildUserTasteProfileUseCase: BuildUserTasteProfileUseCase {
         reviewsRepository: ReviewsRepository = DefaultReviewsRepository(),
         watchlistRepository: WatchlistRepository = DefaultWatchlistRepository(),
         seenFilmsRepository: SeenFilmsRepository = DefaultSeenFilmsRepository(),
-        genreIDsForMediaID: @escaping @Sendable (Int) -> [Int] = { _ in [] },
+        genreIDsForMediaID: @escaping @Sendable (Int) -> [Int] = { mediaID in
+            UserDefaultsMediaGenreIndex.shared.genreIDs(for: mediaID)
+        },
         nowProvider: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.topFavoritesRepository = topFavoritesRepository
@@ -57,7 +59,7 @@ final class DefaultBuildUserTasteProfileUseCase: BuildUserTasteProfileUseCase {
         var highReviewSeedIDs: [Int] = []
 
         for film in favorites {
-            let genres = film.id > 0 ? genreIDsForMediaID(film.id) : []
+            let genres = film.genreIDs ?? (film.id > 0 ? genreIDsForMediaID(film.id) : [])
             Self.applySignal(
                 weight: Self.favoriteWeight,
                 genreIDs: genres,
@@ -83,7 +85,9 @@ final class DefaultBuildUserTasteProfileUseCase: BuildUserTasteProfileUseCase {
             default:
                 continue
             }
-            let genres = review.tmdbID.flatMap { $0 > 0 ? genreIDsForMediaID($0) : nil } ?? []
+            let genres = review.genreIDs
+                ?? review.tmdbID.flatMap { $0 > 0 ? genreIDsForMediaID($0) : nil }
+                ?? []
             Self.applySignal(
                 weight: weight,
                 genreIDs: genres,
@@ -95,7 +99,7 @@ final class DefaultBuildUserTasteProfileUseCase: BuildUserTasteProfileUseCase {
 
         let positiveListItems = watchlistItems + watchedItems
         for item in positiveListItems {
-            let genres = item.tmdbID > 0 ? genreIDsForMediaID(item.tmdbID) : []
+            let genres = item.genreIDs ?? (item.tmdbID > 0 ? genreIDsForMediaID(item.tmdbID) : [])
             Self.applySignal(
                 weight: Self.watchlistWeight,
                 genreIDs: genres,

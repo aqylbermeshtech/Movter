@@ -33,17 +33,20 @@ final class DefaultGetExcludedSwipeMediaIDsUseCase: GetExcludedSwipeMediaIDsUseC
     func execute() async -> Set<Int> {
         var excluded = seenFilmsRepository.fetchSeenIDs()
 
-        let watchlistItems = (try? await watchlistRepository.fetchAll(list: .watchlist)) ?? []
-        excluded.formUnion(watchlistItems.map(\.tmdbID))
+        // The four stores are independent: awaiting them in sequence made the Swipe tab's
+        // cold start as slow as the sum of all four reads.
+        async let watchlistItems = (try? await watchlistRepository.fetchAll(list: .watchlist)) ?? []
+        async let watchedItems = (try? await watchlistRepository.fetchAll(list: .watched)) ?? []
+        async let reviews = (try? await reviewsRepository.fetchAll()) ?? []
+        async let favorites = topFavoritesRepository.fetchTopFavorites()
 
-        let watchedItems = (try? await watchlistRepository.fetchAll(list: .watched)) ?? []
-        excluded.formUnion(watchedItems.map(\.tmdbID))
+        let (resolvedWatchlist, resolvedWatched, resolvedReviews, resolvedFavorites) =
+            await (watchlistItems, watchedItems, reviews, favorites)
 
-        let reviews = (try? await reviewsRepository.fetchAll()) ?? []
-        excluded.formUnion(reviews.compactMap(\.tmdbID))
-
-        let favorites = await topFavoritesRepository.fetchTopFavorites()
-        excluded.formUnion(favorites.map(\.id))
+        excluded.formUnion(resolvedWatchlist.map(\.tmdbID))
+        excluded.formUnion(resolvedWatched.map(\.tmdbID))
+        excluded.formUnion(resolvedReviews.compactMap(\.tmdbID))
+        excluded.formUnion(resolvedFavorites.map(\.id))
 
         return excluded.filter { $0 > 0 }
     }

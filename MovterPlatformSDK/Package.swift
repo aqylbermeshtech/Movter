@@ -23,15 +23,11 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/Alamofire/Alamofire.git", from: "5.10.0"),
-        .package(url: "https://github.com/Swinject/Swinject.git", from: "2.10.0"),
         .package(url: "https://github.com/SwiftfulThinking/SwiftfulLoadingIndicators.git", from: "0.0.4")
     ],
     targets: [
         .target(
             name: "MovterCore",
-            dependencies: [
-                .product(name: "Swinject", package: "Swinject")
-            ],
             path: "Sources/MovterCore"
         ),
         .target(

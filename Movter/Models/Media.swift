@@ -42,4 +42,13 @@ struct Media: Codable {
     var largePosterURL: URL? { TMDBImageURL.url(path: posterPath, width: .wide) }
 
     var fullBackdropURL: URL? { TMDBImageURL.url(path: backdropPath, width: .wide) }
+
+    /// Builds a `yyyy-MM-dd` release date for synthesized `Media` values (favorites, library rows)
+    /// that only persist a bare year. Everything downstream (`RatingState`, `isUnreleased`)
+    /// parses `yyyy-MM-dd`, so handing it a bare "2024" makes a released film look unreleased.
+    static func normalizedReleaseDate(releaseDate: String?, year: String?) -> String? {
+        if let releaseDate, releaseDate.count >= 10 { return releaseDate }
+        if let year, year.count == 4, Int(year) != nil { return "\(year)-01-01" }
+        return nil
+    }
 }

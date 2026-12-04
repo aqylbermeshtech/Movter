@@ -33,7 +33,10 @@ enum SwipeViewFactory {
             topFavoritesRepository: topFavoritesRepository,
             reviewsRepository: reviewsRepository,
             watchlistRepository: watchlistRepository,
-            seenFilmsRepository: seenFilmsRepository
+            seenFilmsRepository: seenFilmsRepository,
+            genreIDsForMediaID: { mediaID in
+                UserDefaultsMediaGenreIndex.shared.genreIDs(for: mediaID)
+            }
         )
 
         let viewModel = SwipeDeckViewModel(

@@ -38,7 +38,9 @@ nonisolated struct UserTasteProfile: Equatable, Sendable {
     }
 
     var isColdStart: Bool {
-        positiveSeedMovieIDs.isEmpty && genreAffinities.values.allSatisfy { abs($0) < 1e-6 }
+        positiveSeedMovieIDs.isEmpty
+            && genreAffinities.values.allSatisfy { abs($0) < 1e-6 }
+            && decadeAffinities.values.allSatisfy { abs($0) < 1e-6 }
     }
 
     /// Updates intra-session affinities and seed IDs immediately after a card swipe.
@@ -63,24 +65,10 @@ nonisolated struct UserTasteProfile: Equatable, Sendable {
         }
     }
 
-    /// Reverses a previous `applySessionSwipe(media:direction:)` update (e.g., on undo or persistence rollback).
-    mutating func revertSessionSwipe(media: Media, direction: SwipeDirection) {
-        switch direction {
-        case .like:
-            adjustAffinities(
-                for: media,
-                genreDelta: -Self.sessionLikeGenreDelta,
-                decadeDelta: -Self.sessionLikeDecadeDelta
-            )
-            positiveSeedMovieIDs.removeAll { $0 == media.id }
-        case .pass:
-            adjustAffinities(
-                for: media,
-                genreDelta: -Self.sessionPassGenreDelta,
-                decadeDelta: -Self.sessionPassDecadeDelta
-            )
-        }
-    }
+    // Undo restores the profile from a pre-swipe snapshot (see `SwipeDeckViewModel`)
+    // rather than subtracting the deltas: `adjustAffinities` clamps to ±1.0, so once an
+    // affinity saturates the delta that was applied is no longer the delta to remove.
+    // Seed IDs are not reversible either — the film may have been a seed before the swipe.
 
     /// Returns up to `limit` positive genre IDs ordered by descending affinity, then ascending genre ID.
     func topPositiveGenres(limit: Int) -> [Int] {

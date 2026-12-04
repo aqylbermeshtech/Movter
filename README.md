@@ -117,4 +117,4 @@ xcodebuild test \
 
 ## Built With
 
-Swift, UIKit & SwiftUI (100% programmatic UI), Clean Architecture + MVVM, `MovterPlatformSDK`, [Alamofire](https://github.com/Alamofire/Alamofire), [Swinject](https://github.com/Swinject/Swinject), and film data from [TMDb](https://www.themoviedb.org/).
+Swift, UIKit & SwiftUI (100% programmatic UI), Clean Architecture + MVVM, `MovterPlatformSDK`, [Alamofire](https://github.com/Alamofire/Alamofire), and film data from [TMDb](https://www.themoviedb.org/).

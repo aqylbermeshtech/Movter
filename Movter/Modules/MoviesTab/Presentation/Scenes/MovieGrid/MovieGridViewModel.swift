@@ -27,6 +27,8 @@ final class MovieGridViewModel {
     private var currentPage = 1
     private var isFetching = false
     private var hasMorePages = true
+    private var consecutiveFailures = 0
+    private static let maxConsecutiveFailures = 3
 
     private let searchMoviesUseCase: SearchMoviesUseCase
     private let fetchDiscoverUseCase: FetchDiscoverQueryUseCase
@@ -64,6 +66,7 @@ final class MovieGridViewModel {
     func retry() {
         guard state == .offline || didFail else { return }
         didFail = false
+        consecutiveFailures = 0
         hasMorePages = true
         start()
     }
@@ -118,15 +121,24 @@ final class MovieGridViewModel {
 
     private func apply(_ result: MediaPage?) {
         guard let result = result else {
-            hasMorePages = false
-            guard items.isEmpty else { return }
             didFail = true
+            consecutiveFailures += 1
+            guard items.isEmpty else {
+                // A transient failure on page N must not end infinite scroll for good:
+                // `currentPage` wasn't advanced, so the next attempt refetches the same
+                // page. Only give up after several failures in a row.
+                hasMorePages = consecutiveFailures < Self.maxConsecutiveFailures
+                return
+            }
+            hasMorePages = false
             state = monitor.isOnline
                 ? .message("Couldn’t load results.\nPlease try again.")
                 : .offline
             return
         }
 
+        didFail = false
+        consecutiveFailures = 0
         items.append(contentsOf: result.items)
         hasMorePages = !result.isLastPage
         currentPage += 1

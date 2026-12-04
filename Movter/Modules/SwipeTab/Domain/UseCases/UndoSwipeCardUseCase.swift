@@ -8,7 +8,9 @@
 import Foundation
 
 protocol UndoSwipeCardUseCase {
-    func execute(media: Media, direction: SwipeDirection) async throws
+    /// `previousEntry` is the history entry the swipe replaced (as returned by
+    /// `SwipeCardUseCase.execute`); nil means the film had no history before the swipe.
+    func execute(media: Media, direction: SwipeDirection, restoring previousEntry: SwipeHistoryEntry?) async throws
 }
 
 final class DefaultUndoSwipeCardUseCase: UndoSwipeCardUseCase {
@@ -23,8 +25,8 @@ final class DefaultUndoSwipeCardUseCase: UndoSwipeCardUseCase {
         self.watchlistRepository = watchlistRepository
     }
 
-    func execute(media: Media, direction: SwipeDirection) async throws {
-        seenFilmsRepository.removeSwipeRecord(tmdbID: media.id)
+    func execute(media: Media, direction: SwipeDirection, restoring previousEntry: SwipeHistoryEntry?) async throws {
+        seenFilmsRepository.restoreSwipeRecord(previousEntry, tmdbID: media.id)
         if direction == .like {
             try await watchlistRepository.removeFromWatchlist(mediaId: media.id)
         }
