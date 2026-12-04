@@ -31,7 +31,13 @@ public final class ErrorHandlingInterceptor: RequestInterceptor {
 
     public func retry(_ request: Request, for session: Session, dueTo error: Error, completion: @escaping (RetryResult) -> Void) {
         guard let response = request.task?.response as? HTTPURLResponse else {
-            completion(.doNotRetryWithError(error))
+            // No response at all: a URLSession timeout or a dropped connection. These are
+            // exactly the failures worth retrying, so they must not fall through here.
+            if Self.isRetryableTransportError(error) {
+                handleTimeoutError(request: request, completion: completion)
+            } else {
+                completion(.doNotRetryWithError(error))
+            }
             return
         }
 
@@ -57,7 +63,7 @@ public final class ErrorHandlingInterceptor: RequestInterceptor {
 
     private func handleRateLimitError(request: Request, completion: @escaping (RetryResult) -> Void) {
         if let response = request.task?.response as? HTTPURLResponse,
-           let retryAfterString = response.allHeaderFields["Retry-After"] as? String,
+           let retryAfterString = response.value(forHTTPHeaderField: "Retry-After"),
            let retryAfter = TimeInterval(retryAfterString) {
             logger.debug("Rate limited, retrying after \(retryAfter) seconds")
             completion(.retryWithDelay(retryAfter))
@@ -78,6 +84,22 @@ public final class ErrorHandlingInterceptor: RequestInterceptor {
         } else {
             logger.debug("Server error \(statusCode), max retries reached")
             completion(.doNotRetryWithError(NetworkError.serverError(statusCode)))
+        }
+    }
+
+    /// Network-level failures that are worth another attempt.
+    private static func isRetryableTransportError(_ error: Error) -> Bool {
+        let underlying = (error.asAFError?.underlyingError ?? error) as NSError
+        guard underlying.domain == NSURLErrorDomain else { return false }
+        switch underlying.code {
+        case NSURLErrorTimedOut,
+             NSURLErrorNetworkConnectionLost,
+             NSURLErrorCannotConnectToHost,
+             NSURLErrorDNSLookupFailed,
+             NSURLErrorCannotFindHost:
+            return true
+        default:
+            return false
         }
     }
 

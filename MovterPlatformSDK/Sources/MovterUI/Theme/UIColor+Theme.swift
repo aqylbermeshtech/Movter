@@ -9,21 +9,51 @@ import SwiftUI
 import UIKit
 
 public extension UIColor {
-    convenience init(hex: String) {
+    /// Accepts `RGB`, `RRGGBB` and `RRGGBBAA`, with or without a leading `#`.
+    /// Anything else returns `fallback` (magenta by default) instead of silently black,
+    /// so a malformed literal is visible rather than looking like a deliberate colour.
+    convenience init(hex: String, fallback: UIColor = .magenta) {
         var hexSanitized = hex.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
 
         if hexSanitized.hasPrefix("#") {
             hexSanitized.remove(at: hexSanitized.startIndex)
         }
 
-        var rgb: UInt64 = 0
-        Scanner(string: hexSanitized).scanHexInt64(&rgb)
+        let isHexDigits = !hexSanitized.isEmpty && hexSanitized.allSatisfy(\.isHexDigit)
+        var value: UInt64 = 0
+        guard isHexDigits, Scanner(string: hexSanitized).scanHexInt64(&value) else {
+            self.init(cgColor: fallback.cgColor)
+            return
+        }
 
-        let r = CGFloat((rgb & 0xFF0000) >> 16) / 255.0
-        let g = CGFloat((rgb & 0x00FF00) >> 8) / 255.0
-        let b = CGFloat(rgb & 0x0000FF) / 255.0
+        func channel(_ shift: UInt64, _ mask: UInt64) -> CGFloat {
+            CGFloat((value & mask) >> shift) / 255.0
+        }
 
-        self.init(red: r, green: g, blue: b, alpha: 1.0)
+        switch hexSanitized.count {
+        case 3:
+            // Each digit is doubled: F0A -> FF00AA.
+            let r = CGFloat((value & 0xF00) >> 8) / 15.0
+            let g = CGFloat((value & 0x0F0) >> 4) / 15.0
+            let b = CGFloat(value & 0x00F) / 15.0
+            self.init(red: r, green: g, blue: b, alpha: 1.0)
+        case 6:
+            self.init(
+                red: channel(16, 0xFF0000),
+                green: channel(8, 0x00FF00),
+                blue: channel(0, 0x0000FF),
+                alpha: 1.0
+            )
+        case 8:
+            self.init(
+                red: channel(24, 0xFF00_0000),
+                green: channel(16, 0x00FF_0000),
+                blue: channel(8, 0x0000_FF00),
+                alpha: channel(0, 0x0000_00FF)
+            )
+        default:
+            self.init(cgColor: fallback.cgColor)
+        }
     }
 }
 
