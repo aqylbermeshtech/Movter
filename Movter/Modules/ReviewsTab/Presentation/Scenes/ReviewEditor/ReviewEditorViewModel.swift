@@ -14,7 +14,7 @@ final class ReviewEditorViewModel {
         case edit(Review)
     }
 
-    static let maxReviewLength = 2000
+    static let maxReviewLength = Review.maxReviewLength
 
     private let saveReviewUseCase: SaveReviewUseCase
     private let mode: Mode

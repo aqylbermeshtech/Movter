@@ -36,7 +36,12 @@ final class DefaultRecentSearchesRepository: RecentSearchesRepository {
     }
 
     func removeRecentSearch(_ term: String) {
-        let items = getRecentSearches().filter { $0 != term }
+        // Matched case-insensitively, the same way `addRecentSearch` dedupes — otherwise
+        // deleting a chip whose stored casing differs silently does nothing.
+        let trimmed = term.trimmingCharacters(in: .whitespacesAndNewlines)
+        let items = getRecentSearches().filter {
+            $0.caseInsensitiveCompare(trimmed) != .orderedSame
+        }
         localDataSource.saveRecentSearches(items)
     }
 

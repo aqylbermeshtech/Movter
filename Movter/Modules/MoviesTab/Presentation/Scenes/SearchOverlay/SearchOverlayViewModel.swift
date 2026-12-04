@@ -137,6 +137,10 @@ final class SearchOverlayViewModel {
         let trimmed = term.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.count >= Self.minQueryLength else { return nil }
         addRecentSearchUseCase.execute(trimmed)
+        // Keep our own copy in step, or the chip row stays stale until the view model
+        // is rebuilt.
+        recents = getRecentSearchesUseCase.execute()
+        onChange?()
         return trimmed
     }
 

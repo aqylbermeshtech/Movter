@@ -17,9 +17,15 @@ final class UserDefaultRecentSearchesDataSource: RecentSearchesLocalDataSource {
     private let defaults: UserDefaults
     private let storageKey: String
     
-    init(defaults: UserDefaults = .standard, storageKey: String = "recent_searches") {
+    /// `userIDProvider` keeps the list user-scoped, like the watchlist and reviews files.
+    init(
+        defaults: UserDefaults = .standard,
+        storageKey: String = "recent_searches",
+        userIDProvider: @escaping () -> String? = { nil }
+    ) {
         self.defaults = defaults
-        self.storageKey = storageKey
+        // No user signed in keeps the plain key, so existing lists stay readable.
+        self.storageKey = userIDProvider().map { "\(storageKey).\($0)" } ?? storageKey
     }
     
     func loadRecentSearches() -> [String] {

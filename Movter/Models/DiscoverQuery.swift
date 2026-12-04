@@ -17,8 +17,13 @@ struct DiscoverQuery: Sendable {
         self.queryItems = items
     }
 
+    /// Sorted by name: a dictionary has no order, so unsorted query items produced a
+    /// different URL (and so a different `URLCache` key) for the same query run to run.
     private static func discover(_ items: [String: String]) -> DiscoverQuery {
-        DiscoverQuery("/discover/movie", items.map { URLQueryItem(name: $0.key, value: $0.value) })
+        DiscoverQuery(
+            "/discover/movie",
+            items.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) }
+        )
     }
 
     static let trendingToday = DiscoverQuery("/trending/movie/day")

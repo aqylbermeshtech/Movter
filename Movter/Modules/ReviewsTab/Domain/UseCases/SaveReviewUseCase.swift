@@ -25,8 +25,8 @@ final class DefaultSaveReviewUseCase: SaveReviewUseCase {
         guard Review.scoreRange.contains(review.score) else {
             throw ReviewError.invalidScore(review.score)
         }
-        guard review.reviewText.count <= ReviewEditorViewModel.maxReviewLength else {
-            throw ReviewError.reviewTooLong(limit: ReviewEditorViewModel.maxReviewLength)
+        guard review.reviewText.count <= Review.maxReviewLength else {
+            throw ReviewError.reviewTooLong(limit: Review.maxReviewLength)
         }
         try await repository.saveReview(review)
     }
