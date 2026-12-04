@@ -8,13 +8,14 @@
 import Foundation
 
 protocol FetchPopularSwipeDeckUseCase {
-    func execute(page: Int, excludingIDs: Set<Int>) async throws -> (items: [Media], isLastPage: Bool)
+    /// The taste profile is part of the requirement: a conformer that ignored it would
+    /// silently serve an un-personalized deck.
     func execute(page: Int, excludingIDs: Set<Int>, tasteProfile: UserTasteProfile?) async throws -> (items: [Media], isLastPage: Bool)
 }
 
 extension FetchPopularSwipeDeckUseCase {
-    func execute(page: Int, excludingIDs: Set<Int>, tasteProfile: UserTasteProfile?) async throws -> (items: [Media], isLastPage: Bool) {
-        try await execute(page: page, excludingIDs: excludingIDs)
+    func execute(page: Int, excludingIDs: Set<Int>) async throws -> (items: [Media], isLastPage: Bool) {
+        try await execute(page: page, excludingIDs: excludingIDs, tasteProfile: nil)
     }
 }
 
@@ -36,10 +37,6 @@ final class DefaultFetchPopularSwipeDeckUseCase: FetchPopularSwipeDeckUseCase {
         self.popularMoviesRepository = popularMoviesRepository
         self.rankCandidatesUseCase = rankCandidatesUseCase
         self.targetBatchSize = max(0, targetBatchSize)
-    }
-
-    func execute(page: Int, excludingIDs: Set<Int>) async throws -> (items: [Media], isLastPage: Bool) {
-        try await execute(page: page, excludingIDs: excludingIDs, tasteProfile: nil)
     }
 
     func execute(
@@ -296,7 +293,10 @@ final class DefaultFetchPopularSwipeDeckUseCase: FetchPopularSwipeDeckUseCase {
             targetBatchSize: targetBatchSize
         )
         let ranked = rankCandidatesUseCase.execute(candidates: blended, tasteProfile: profile)
-        let isLastPage = !pageStates.contains(false)
+        // `pageStates` only collects the paged calls; when all of them failed (and only a
+        // seed /recommendations call succeeded) it is empty, which must not read as
+        // "there is nothing left" — that would gate pagination off for good.
+        let isLastPage = !pageStates.isEmpty && !pageStates.contains(false)
         return (items: ranked, isLastPage: isLastPage)
     }
 
