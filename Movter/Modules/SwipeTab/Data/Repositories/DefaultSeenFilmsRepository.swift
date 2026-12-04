@@ -77,5 +77,16 @@ final class DefaultSeenFilmsRepository: SeenFilmsRepository {
         guard entries.removeValue(forKey: tmdbID) != nil else { return }
         localDataSource.saveHistoryEntries(entries)
     }
+
+    func restoreSwipeRecord(_ entry: SwipeHistoryEntry?, tmdbID: Int) {
+        guard tmdbID > 0 else { return }
+        guard let entry else {
+            removeSwipeRecord(tmdbID: tmdbID)
+            return
+        }
+        var entries = localDataSource.loadHistoryEntries()
+        entries[tmdbID] = entry
+        localDataSource.saveHistoryEntries(entries)
+    }
 }
 

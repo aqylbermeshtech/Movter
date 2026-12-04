@@ -126,11 +126,6 @@ final class SwipeDeckViewController: UIViewController {
         }
     }
 
-    convenience init(watchlistStore: WatchlistStoring, seenFilmsStore: SeenFilmsStoring) {
-        let viewModel = SwipeDeckViewModel(watchlistStore: watchlistStore, seenFilmsStore: seenFilmsStore)
-        self.init(viewModel: viewModel)
-    }
-
     required init?(coder: NSCoder) { fatalError() }
 
     override func viewDidLoad() {

@@ -40,8 +40,22 @@ final class SwipeDeckViewModel {
 
     private(set) var sessionSwipeCount = 0
     private(set) var sessionLikesCount = 0
-    private(set) var lastSwipedCard: (media: Media, direction: SwipeDirection)?
-    var canUndo: Bool { lastSwipedCard != nil }
+    /// Everything undo needs to put the last swipe back: the card, plus the taste profile
+    /// as it was before the swipe (deltas can't simply be subtracted — they clamp) and the
+    /// persisted history entry the swipe replaced.
+    private struct PendingUndo {
+        let media: Media
+        let direction: SwipeDirection
+        let profileBeforeSwipe: UserTasteProfile
+    }
+
+    private var pendingUndo: PendingUndo?
+    private var replacedHistoryEntry: (mediaID: Int, entry: SwipeHistoryEntry?)?
+
+    var lastSwipedCard: (media: Media, direction: SwipeDirection)? {
+        pendingUndo.map { (media: $0.media, direction: $0.direction) }
+    }
+    var canUndo: Bool { pendingUndo != nil }
     var isSessionComplete: Bool { sessionSwipeCount >= Self.sessionCardLimit }
 
     var onQueueChange: (() -> Void)?
@@ -66,20 +80,6 @@ final class SwipeDeckViewModel {
         self.undoSwipeCardUseCase = undoSwipeCardUseCase
         self.artworkPrefetcher = artworkPrefetcher
         self.page = paginationCursorStore.loadPageCursor()
-    }
-
-    convenience init(
-        watchlistStore: WatchlistStoring,
-        seenFilmsStore: SeenFilmsStoring,
-        service: MediaFetching = TMDBService.shared,
-        monitor: NetworkMonitoring = NetworkMonitor.shared
-    ) {
-        self.init(
-            fetchDeckUseCase: DefaultFetchPopularSwipeDeckUseCase(),
-            swipeCardUseCase: DefaultSwipeCardUseCase(),
-            getExcludedIDsUseCase: DefaultGetExcludedSwipeMediaIDsUseCase(),
-            monitor: monitor
-        )
     }
 
     convenience init(
@@ -175,7 +175,12 @@ final class SwipeDeckViewModel {
     func consumeFrontCard(direction: SwipeDirection) {
         guard !queue.isEmpty, !isSessionComplete else { return }
         let media = queue.removeFirst()
-        lastSwipedCard = (media: media, direction: direction)
+        pendingUndo = PendingUndo(
+            media: media,
+            direction: direction,
+            profileBeforeSwipe: tasteProfile
+        )
+        replacedHistoryEntry = nil
         sessionSwipeCount += 1
         if direction == .like {
             sessionLikesCount += 1
@@ -187,7 +192,13 @@ final class SwipeDeckViewModel {
         let previousTask = persistenceTask
         persistenceTask = Task { [weak self] in
             await previousTask?.value
-            try? await self?.swipeCardUseCase.execute(media: media, direction: direction)
+            guard let self else { return }
+            do {
+                let replaced = try await self.swipeCardUseCase.execute(media: media, direction: direction)
+                self.replacedHistoryEntry = (mediaID: media.id, entry: replaced)
+            } catch {
+                self.onError?("Couldn't save that swipe. It may show up again later.")
+            }
         }
 
         let remainingInSession = Self.sessionCardLimit - sessionSwipeCount
@@ -201,8 +212,8 @@ final class SwipeDeckViewModel {
     }
 
     func undoLastSwipe() {
-        guard let last = lastSwipedCard else { return }
-        lastSwipedCard = nil
+        guard let last = pendingUndo else { return }
+        pendingUndo = nil
         queue.insert(last.media, at: 0)
         sessionSwipeCount = max(0, sessionSwipeCount - 1)
         if last.direction == .like {
@@ -210,12 +221,21 @@ final class SwipeDeckViewModel {
         }
         sessionSwipedIDs.remove(last.media.id)
         excludedIDs.remove(last.media.id)
-        tasteProfile.revertSessionSwipe(media: last.media, direction: last.direction)
+        tasteProfile = last.profileBeforeSwipe
 
         let previousTask = persistenceTask
         persistenceTask = Task { [weak self] in
             await previousTask?.value
-            try? await self?.undoSwipeCardUseCase.execute(media: last.media, direction: last.direction)
+            guard let self else { return }
+            // Read after the swipe's own persistence has finished, so the snapshot is in.
+            let replaced = self.replacedHistoryEntry
+            let restoring = replaced?.mediaID == last.media.id ? replaced?.entry : nil
+            self.replacedHistoryEntry = nil
+            try? await self.undoSwipeCardUseCase.execute(
+                media: last.media,
+                direction: last.direction,
+                restoring: restoring
+            )
         }
         onQueueChange?()
     }
@@ -223,7 +243,8 @@ final class SwipeDeckViewModel {
     func startNewSessionBatch() {
         sessionSwipeCount = 0
         sessionLikesCount = 0
-        lastSwipedCard = nil
+        pendingUndo = nil
+        replacedHistoryEntry = nil
         consecutiveEmptyPages = 0
         let remainingInSession = Self.sessionCardLimit
         if queue.count <= Self.prefetchThreshold && queue.count < remainingInSession {

@@ -12,6 +12,7 @@ final class MockSeenFilmsRepository: SeenFilmsRepository, @unchecked Sendable {
     private(set) var fetchSeenIDsCallCount = 0
     private(set) var markedSeenIDs: [Int] = []
     private(set) var recordedSwipes: [(tmdbID: Int, direction: SwipeDirection, date: Date)] = []
+    private(set) var restoredRecords: [(tmdbID: Int, entry: SwipeHistoryEntry?)] = []
 
     init(seenIDs: Set<Int> = [], entries: [Int: SwipeHistoryEntry] = [:]) {
         self.seenIDs = seenIDs
@@ -62,6 +63,18 @@ final class MockSeenFilmsRepository: SeenFilmsRepository, @unchecked Sendable {
         lock.withLock {
             seenIDs.remove(tmdbID)
             entries.removeValue(forKey: tmdbID)
+        }
+    }
+
+    func restoreSwipeRecord(_ entry: SwipeHistoryEntry?, tmdbID: Int) {
+        lock.withLock {
+            restoredRecords.append((tmdbID: tmdbID, entry: entry))
+            if let entry {
+                entries[tmdbID] = entry
+            } else {
+                seenIDs.remove(tmdbID)
+                entries.removeValue(forKey: tmdbID)
+            }
         }
     }
 

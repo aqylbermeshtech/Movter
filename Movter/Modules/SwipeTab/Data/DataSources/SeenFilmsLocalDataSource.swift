@@ -9,7 +9,6 @@ import Foundation
 
 protocol SeenFilmsLocalDataSource: AnyObject {
     func loadSeenIDs() -> Set<Int>
-    func saveSeenIDs(_ ids: Set<Int>)
     func loadHistoryEntries() -> [Int: SwipeHistoryEntry]
     func saveHistoryEntries(_ entries: [Int: SwipeHistoryEntry])
 }
@@ -53,24 +52,6 @@ final class UserDefaultsSeenFilmsDataSource: SeenFilmsLocalDataSource {
                 return Set(loadHistoryEntriesUnlocked().keys)
             }
             return []
-        }
-    }
-
-    func saveSeenIDs(_ ids: Set<Int>) {
-        lock.withLock {
-            let existingEntries = loadHistoryEntriesUnlocked()
-            var updatedEntries: [Int: SwipeHistoryEntry] = [:]
-            for id in ids where id > 0 {
-                updatedEntries[id] = existingEntries[id] ?? SwipeHistoryEntry(
-                    tmdbID: id,
-                    lastDirection: .like,
-                    updatedAt: Date(timeIntervalSince1970: 0),
-                    passCount: 0
-                )
-            }
-            defaults.set(Array(ids).sorted(), forKey: defaultsKey)
-            persistEntriesUnlocked(updatedEntries)
-            defaults.set(true, forKey: swipeHistoryMigratedKey)
         }
     }
 

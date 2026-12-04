@@ -328,6 +328,7 @@ final class Task4TasteProfileTests: XCTestCase {
             positiveSeedMovieIDs: [50, 60],
             previouslyPassedIDs: [70]
         )
+        let profileBeforeLike = profile
 
         let likedFilm = TestFixtures.makeMedia(
             id: 60,
@@ -341,6 +342,7 @@ final class Task4TasteProfileTests: XCTestCase {
         XCTAssertEqual(profile.decadeAffinities[2020] ?? 0, 1.0, accuracy: 1e-6) // 0.90 + 0.25 clamped to 1.0
         XCTAssertEqual(profile.positiveSeedMovieIDs, [60, 50]) // moved existing seed to front, deduplicated
 
+        let profileBeforePass = profile
         let passedFilm = TestFixtures.makeMedia(
             id: 99,
             releaseDate: "1997-07-07",
@@ -353,24 +355,26 @@ final class Task4TasteProfileTests: XCTestCase {
         XCTAssertEqual(profile.decadeAffinities[1990] ?? 0, -1.0, accuracy: 1e-6) // -0.95 - 0.10 clamped to -1.0
         XCTAssertEqual(profile.positiveSeedMovieIDs, [60, 50])
 
-        // Revert pass
-        profile.revertSessionSwipe(media: passedFilm, direction: .pass)
-        XCTAssertEqual(profile.genreAffinities[27] ?? 0, -0.85, accuracy: 1e-6) // -1.0 + 0.15
-        XCTAssertEqual(profile.genreAffinities[18] ?? 0, 0.0, accuracy: 1e-6)
-        XCTAssertEqual(profile.decadeAffinities[1990] ?? 0, -0.90, accuracy: 1e-6)
+        // Undo restores the pre-swipe snapshot. Subtracting the delta would not: the
+        // forward step clamped -0.95 to -1.0, so adding 0.15 back would land on -0.85.
+        profile = profileBeforePass
+        XCTAssertEqual(profile.genreAffinities[27] ?? 0, -0.95, accuracy: 1e-6)
+        XCTAssertNil(profile.genreAffinities[18])
+        XCTAssertEqual(profile.decadeAffinities[1990] ?? 0, -0.95, accuracy: 1e-6)
         XCTAssertEqual(profile.positiveSeedMovieIDs, [60, 50])
 
-        // Revert like
-        profile.revertSessionSwipe(media: likedFilm, direction: .like)
-        XCTAssertEqual(profile.genreAffinities[28] ?? 0, 0.65, accuracy: 1e-6) // 1.0 - 0.35
-        XCTAssertEqual(profile.genreAffinities[12] ?? 0, 0.0, accuracy: 1e-6)
-        XCTAssertEqual(profile.decadeAffinities[2020] ?? 0, 0.75, accuracy: 1e-6) // 1.0 - 0.25
-        XCTAssertEqual(profile.positiveSeedMovieIDs, [50])
+        profile = profileBeforeLike
+        XCTAssertEqual(profile.genreAffinities[28] ?? 0, 0.85, accuracy: 1e-6)
+        XCTAssertNil(profile.genreAffinities[12])
+        XCTAssertEqual(profile.decadeAffinities[2020] ?? 0, 0.90, accuracy: 1e-6)
+        // The film was already a seed before the swipe, so undo must keep it.
+        XCTAssertEqual(profile.positiveSeedMovieIDs, [50, 60])
         XCTAssertEqual(profile.previouslyPassedIDs, [70])
     }
 
     func test_Profile_ApplyAndRevertSessionLikeFromColdStart_ReturnsToColdStartAndIgnoresInvalidIDAndPre1900Year() {
         var profile = UserTasteProfile.empty
+        let snapshot = profile
         let media = TestFixtures.makeMedia(id: 0, releaseDate: "1898-01-01", genreIds: [35])
 
         profile.applySessionSwipe(media: media, direction: .like)
@@ -379,7 +383,7 @@ final class Task4TasteProfileTests: XCTestCase {
         XCTAssertTrue(profile.decadeAffinities.isEmpty)
         XCTAssertEqual(profile.genreAffinities[35] ?? 0, 0.35, accuracy: 1e-6)
 
-        profile.revertSessionSwipe(media: media, direction: .like)
+        profile = snapshot
         XCTAssertTrue(profile.isColdStart)
         XCTAssertEqual(profile.genreAffinities[35] ?? 0, 0.0, accuracy: 1e-6)
     }
@@ -565,6 +569,16 @@ private final class StubHistorySeenFilmsRepository: SeenFilmsRepository, @unchec
     func removeSwipeRecord(tmdbID: Int) {
         lock.withLock {
             _ = entries.removeValue(forKey: tmdbID)
+        }
+    }
+
+    func restoreSwipeRecord(_ entry: SwipeHistoryEntry?, tmdbID: Int) {
+        lock.withLock {
+            if let entry {
+                entries[tmdbID] = entry
+            } else {
+                _ = entries.removeValue(forKey: tmdbID)
+            }
         }
     }
 }
