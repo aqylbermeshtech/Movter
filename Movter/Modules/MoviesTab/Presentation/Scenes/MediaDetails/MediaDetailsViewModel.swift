@@ -20,6 +20,7 @@ final class MediaDetailsViewModel {
     private let getReviewUseCase: GetUserReviewForMovieUseCase
     private let saveReviewUseCase: SaveUserReviewUseCase
     private let favoritesRepository: TopFavoritesRepository
+    private let updateFavoritesUseCase: UpdateTopFavoritesUseCase
     private weak var coordinator: MoviesCoordinator?
     private let monitor: NetworkMonitoring
 
@@ -89,6 +90,7 @@ final class MediaDetailsViewModel {
         getReviewUseCase: GetUserReviewForMovieUseCase = DefaultGetUserReviewForMovieUseCase(),
         saveReviewUseCase: SaveUserReviewUseCase = DefaultSaveUserReviewUseCase(),
         favoritesRepository: TopFavoritesRepository = DefaultTopFavoritesRepository(),
+        updateFavoritesUseCase: UpdateTopFavoritesUseCase? = nil,
         coordinator: MoviesCoordinator? = nil,
         monitor: NetworkMonitoring = NetworkMonitor.shared
     ) {
@@ -103,34 +105,10 @@ final class MediaDetailsViewModel {
         self.getReviewUseCase = getReviewUseCase
         self.saveReviewUseCase = saveReviewUseCase
         self.favoritesRepository = favoritesRepository
+        self.updateFavoritesUseCase = updateFavoritesUseCase
+            ?? DefaultUpdateTopFavoritesUseCase(repository: favoritesRepository)
         self.coordinator = coordinator
         self.monitor = monitor
-    }
-
-    convenience init(
-        media: Media,
-        reviewStore: ReviewStoring = ReviewStoreFactory.makeStore(),
-        watchedStore: WatchlistStoring = WatchedFilmsStoreFactory.makeStore(),
-        watchlistStore: WatchlistStoring = WatchlistStoreFactory.makeStore(),
-        service: MediaFetching = TMDBService.shared,
-        genreProvider: GenreProviding = GenreProvider.shared,
-        monitor: NetworkMonitoring = NetworkMonitor.shared
-    ) {
-        let detailsRepo = DefaultMovieDetailsRepository(remoteDataSource: TMDBMoviesRemoteDataSource(service: service))
-        self.init(
-            media: media,
-            creditsUseCase: DefaultGetMovieCreditsUseCase(repository: detailsRepo),
-            similarUseCase: DefaultGetSimilarMoviesUseCase(repository: detailsRepo),
-            trailerUseCase: DefaultGetTrailerUseCase(repository: detailsRepo),
-            detailsRepository: detailsRepo,
-            watchStatusUseCase: DefaultGetMediaWatchStatusUseCase(),
-            toggleWatchlistUseCase: DefaultToggleWatchlistUseCase(),
-            toggleWatchedUseCase: DefaultToggleWatchedUseCase(),
-            getReviewUseCase: DefaultGetUserReviewForMovieUseCase(),
-            saveReviewUseCase: DefaultSaveUserReviewUseCase(),
-            coordinator: nil,
-            monitor: monitor
-        )
     }
 
     func loadWatchlistState() {
@@ -153,15 +131,9 @@ final class MediaDetailsViewModel {
     func toggleFavorite() {
         Task { [weak self] in
             guard let self = self else { return }
-            var favorites = await self.favoritesRepository.fetchTopFavorites()
-            if favorites.contains(where: { $0.id == self.media.id }) {
-                favorites.removeAll { $0.id == self.media.id }
-                self.isFavorite = false
-            } else {
-                favorites.append(FavoriteFilm(media: self.media))
-                self.isFavorite = true
-            }
-            await self.favoritesRepository.saveTopFavorites(favorites)
+            // Goes through the use case so the Top Favorites cap is enforced here too.
+            let result = await self.updateFavoritesUseCase.toggle(FavoriteFilm(media: self.media))
+            self.isFavorite = result.isFavorite
             self.onFavoriteChange?()
         }
     }
@@ -231,7 +203,8 @@ final class MediaDetailsViewModel {
                 backdropPath: existing.backdropPath ?? media.backdropPath,
                 score: score,
                 reviewText: trimmed,
-                createdAt: existing.createdAt
+                createdAt: existing.createdAt,
+                genreIDs: existing.genreIDs ?? media.genreIds
             )
         } else {
             review = Review(from: media, score: score, reviewText: trimmed)

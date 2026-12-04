@@ -55,6 +55,8 @@ struct LibraryMediaItem: Identifiable, Equatable {
     let releaseDate: String?
     let posterPath: String?
     let subtitle: String?
+    let voteAverage: Double?
+    let voteCount: Int?
 
     init(
         id: String,
@@ -63,7 +65,9 @@ struct LibraryMediaItem: Identifiable, Equatable {
         year: String?,
         releaseDate: String? = nil,
         posterPath: String?,
-        subtitle: String?
+        subtitle: String?,
+        voteAverage: Double? = nil,
+        voteCount: Int? = nil
     ) {
         self.id = id
         self.tmdbID = tmdbID
@@ -72,6 +76,8 @@ struct LibraryMediaItem: Identifiable, Equatable {
         self.releaseDate = releaseDate
         self.posterPath = posterPath
         self.subtitle = subtitle
+        self.voteAverage = voteAverage
+        self.voteCount = voteCount
     }
 
     var posterURL: URL? {
@@ -86,10 +92,10 @@ struct LibraryMediaItem: Identifiable, Equatable {
             overview: "",
             posterPath: posterPath,
             backdropPath: nil,
-            releaseDate: releaseDate ?? year,
+            releaseDate: Media.normalizedReleaseDate(releaseDate: releaseDate, year: year),
             firstAirDate: nil,
-            voteAverage: 0,
-            voteCount: nil,
+            voteAverage: voteAverage ?? 0,
+            voteCount: voteCount,
             genreIds: nil
         )
     }
@@ -189,8 +195,11 @@ final class LibraryViewModel: ObservableObject {
                     tmdbID: $0.id,
                     title: $0.title,
                     year: $0.year,
+                    releaseDate: $0.releaseDate,
                     posterPath: $0.posterPath,
-                    subtitle: $0.year
+                    subtitle: $0.year,
+                    voteAverage: $0.voteAverage,
+                    voteCount: $0.voteCount
                 )
             }
 
