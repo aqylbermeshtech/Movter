@@ -46,6 +46,9 @@ final class TMDBService {
     private let networkService: NetworkServiceProtocol
     private let heroArtworkQueue = DispatchQueue(label: "com.nurtore.movter.heroArtworkCache")
     private var heroArtworkCache: [String: HeroArtwork] = [:]
+    /// In-flight `/images` requests, so the deck prefetcher and the card view that both
+    /// ask for the same artwork share one request instead of issuing it twice.
+    private var heroArtworkTasks: [String: Task<HeroArtwork, Never>] = [:]
 
     init(networkService: NetworkServiceProtocol = NetworkService.shared) {
         self.networkService = networkService
@@ -69,7 +72,7 @@ final class TMDBService {
 
     func performRequest<T: Decodable>(url: URL) async throws -> T {
         let request = URLRequest(url: url)
-        let (data, _) = try await networkService.plainRequest(request)
+        let (data, _) = try await networkService.request(request)
 
         do {
             return try Self.snakeCaseDecoder.decode(T.self, from: data)
@@ -189,6 +192,23 @@ final class TMDBService {
         if let cached = heroArtworkQueue.sync(execute: { heroArtworkCache[cacheKey] }) {
             return cached
         }
+
+        let task: Task<HeroArtwork, Never> = heroArtworkQueue.sync {
+            if let existing = heroArtworkTasks[cacheKey] {
+                return existing
+            }
+            let created = Task<HeroArtwork, Never> { [weak self] in
+                guard let self else { return HeroArtwork(textlessPosterPath: nil, logoPath: nil) }
+                return await self.loadHeroArtwork(for: id, type: type, cacheKey: cacheKey)
+            }
+            heroArtworkTasks[cacheKey] = created
+            return created
+        }
+        return await task.value
+    }
+
+    private func loadHeroArtwork(for id: Int, type: MediaType, cacheKey: String) async -> HeroArtwork {
+        defer { heroArtworkQueue.sync { heroArtworkTasks[cacheKey] = nil } }
 
         do {
             let url = try TMDBRequestBuilder.buildURL(
