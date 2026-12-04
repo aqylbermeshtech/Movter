@@ -10,22 +10,16 @@ import Foundation
 final class DefaultReviewsRepository: ReviewsRepository {
 
     private let localDataSource: ReviewsLocalDataSource
-    private let queue = DispatchQueue(label: "com.nurtore.movter.reviews.repository")
+    /// Shared across instances — see `DefaultWatchlistRepository.queue`.
+    private static let queue = DispatchQueue(label: "com.nurtore.movter.reviews.repository")
 
     init(localDataSource: ReviewsLocalDataSource = LocalFileReviewsDataSource()) {
         self.localDataSource = localDataSource
     }
 
     func fetchAll() async throws -> [Review] {
-        try await withCheckedThrowingContinuation { continuation in
-            queue.async {
-                do {
-                    let reviews = try self.localDataSource.loadReviews().sorted { $0.updatedAt > $1.updatedAt }
-                    continuation.resume(returning: reviews)
-                } catch {
-                    continuation.resume(throwing: error)
-                }
-            }
+        try await perform {
+            try self.localDataSource.loadReviews().sorted { $0.updatedAt > $1.updatedAt }
         }
     }
 
@@ -35,34 +29,34 @@ final class DefaultReviewsRepository: ReviewsRepository {
     }
 
     func saveReview(_ review: Review) async throws {
-        try await withCheckedThrowingContinuation { continuation in
-            queue.async {
-                do {
-                    var reviews = try self.localDataSource.loadReviews()
-                    var updated = review
-                    updated.updatedAt = Date()
-                    if let index = reviews.firstIndex(where: { $0.id == review.id }) {
-                        reviews[index] = updated
-                    } else {
-                        reviews.append(updated)
-                    }
-                    try self.localDataSource.saveReviews(reviews)
-                    continuation.resume()
-                } catch {
-                    continuation.resume(throwing: error)
+        try await perform {
+            try self.localDataSource.mutateReviews { reviews in
+                var updated = review
+                updated.updatedAt = Date()
+                if let index = reviews.firstIndex(where: { $0.id == review.id }) {
+                    reviews[index] = updated
+                } else {
+                    reviews.append(updated)
                 }
             }
         }
     }
 
     func deleteReview(id: UUID) async throws {
+        try await perform {
+            try self.localDataSource.mutateReviews { reviews in
+                reviews.removeAll { $0.id == id }
+            }
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func perform<T>(_ work: @escaping () throws -> T) async throws -> T {
         try await withCheckedThrowingContinuation { continuation in
-            queue.async {
+            Self.queue.async {
                 do {
-                    var reviews = try self.localDataSource.loadReviews()
-                    reviews.removeAll { $0.id == id }
-                    try self.localDataSource.saveReviews(reviews)
-                    continuation.resume()
+                    continuation.resume(returning: try work())
                 } catch {
                     continuation.resume(throwing: error)
                 }
@@ -70,4 +64,3 @@ final class DefaultReviewsRepository: ReviewsRepository {
         }
     }
 }
-

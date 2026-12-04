@@ -6,10 +6,13 @@
 //
 
 import Foundation
+import MovterStorage
 
 protocol ReviewsLocalDataSource: AnyObject {
     func loadReviews() throws -> [Review]
     func saveReviews(_ reviews: [Review]) throws
+    /// Atomic read-modify-write on the reviews file.
+    func mutateReviews(_ transform: (inout [Review]) -> Void) throws
 }
 
 final class LocalFileReviewsDataSource: ReviewsLocalDataSource {
@@ -17,10 +20,7 @@ final class LocalFileReviewsDataSource: ReviewsLocalDataSource {
     private let store: LocalJSONFileStore
 
     init(userIDProvider: @escaping () -> String? = { nil }) {
-        self.store = LocalJSONFileStore(
-            queueLabel: "com.nurtore.movter.reviews.localstorage",
-            userIDProvider: userIDProvider
-        )
+        self.store = LocalJSONFileStore(userIDProvider: userIDProvider)
     }
 
     func loadReviews() throws -> [Review] {
@@ -30,5 +30,8 @@ final class LocalFileReviewsDataSource: ReviewsLocalDataSource {
     func saveReviews(_ reviews: [Review]) throws {
         try store.saveArray(reviews, prefix: "reviews")
     }
-}
 
+    func mutateReviews(_ transform: (inout [Review]) -> Void) throws {
+        try store.mutateArray(prefix: "reviews", transform)
+    }
+}
