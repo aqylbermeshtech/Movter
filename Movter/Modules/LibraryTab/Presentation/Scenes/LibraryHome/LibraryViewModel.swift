@@ -101,10 +101,49 @@ struct LibraryMediaItem: Identifiable, Equatable {
     }
 }
 
+enum LibraryLayoutMode: String, CaseIterable {
+    case grid
+    case list
+
+    var toggleSymbol: String {
+        switch self {
+        case .grid: return "rectangle.grid.1x2"
+        case .list: return "square.grid.3x2"
+        }
+    }
+
+    var toggleAccessibilityLabel: String {
+        switch self {
+        case .grid: return "Switch to list layout"
+        case .list: return "Switch to grid layout"
+        }
+    }
+}
+
+enum LibrarySortOrder: String, CaseIterable, Identifiable {
+    case recentlyAdded
+    case title
+    case releaseYear
+    case rating
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .recentlyAdded: return "Recently Added"
+        case .title: return "Title (A–Z)"
+        case .releaseYear: return "Release Year"
+        case .rating: return "Highest Rated"
+        }
+    }
+}
+
 @MainActor
 final class LibraryViewModel: ObservableObject {
     @Published var searchText: String = ""
     @Published var selectedFolder: LibraryFolder = .watchlist
+    @Published var layoutMode: LibraryLayoutMode = .grid
+    @Published var sortOrder: LibrarySortOrder = .recentlyAdded
     @Published private(set) var itemsByFolder: [LibraryFolder: [LibraryMediaItem]] = [:]
 
     private let watchlistRepository: WatchlistRepository
@@ -128,10 +167,38 @@ final class LibraryViewModel: ObservableObject {
     func items(for folder: LibraryFolder) -> [LibraryMediaItem] {
         let folderItems = itemsByFolder[folder] ?? []
         let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return folderItems }
-        return folderItems.filter {
-            $0.title.localizedCaseInsensitiveContains(trimmed)
-                || ($0.year?.localizedCaseInsensitiveContains(trimmed) ?? false)
+        let filtered: [LibraryMediaItem]
+        if trimmed.isEmpty {
+            filtered = folderItems
+        } else {
+            filtered = folderItems.filter {
+                $0.title.localizedCaseInsensitiveContains(trimmed)
+                    || ($0.year?.localizedCaseInsensitiveContains(trimmed) ?? false)
+            }
+        }
+        return sorted(filtered)
+    }
+
+    func toggleLayoutMode() {
+        layoutMode = layoutMode == .grid ? .list : .grid
+    }
+
+    private func sorted(_ items: [LibraryMediaItem]) -> [LibraryMediaItem] {
+        switch sortOrder {
+        case .recentlyAdded:
+            return items
+        case .title:
+            return items.sorted {
+                $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
+            }
+        case .releaseYear:
+            return items.sorted {
+                ($0.releaseDate ?? $0.year ?? "") > ($1.releaseDate ?? $1.year ?? "")
+            }
+        case .rating:
+            return items.sorted {
+                ($0.voteAverage ?? -1) > ($1.voteAverage ?? -1)
+            }
         }
     }
 
@@ -207,6 +274,21 @@ final class LibraryViewModel: ObservableObject {
             itemsByFolder[.comingSoon] = comingSoonMapped
             itemsByFolder[.favorites] = favoritesMapped
             itemsByFolder[.seen] = seenMapped
+        }
+    }
+
+    func clearLibrary() {
+        Task {
+            let watchlist = (try? await watchlistRepository.fetchAll(list: .watchlist)) ?? []
+            for item in watchlist {
+                try? await watchlistRepository.delete(id: item.id, from: .watchlist)
+            }
+            let watched = (try? await watchlistRepository.fetchAll(list: .watched)) ?? []
+            for item in watched {
+                try? await watchlistRepository.delete(id: item.id, from: .watched)
+            }
+            await favoritesRepository.saveTopFavorites([])
+            loadLibrary()
         }
     }
 }
