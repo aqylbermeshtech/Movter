@@ -37,6 +37,7 @@ final class LibraryViewController: UIHostingController<LibraryView> {
 
 struct LibraryView: View {
     @ObservedObject var viewModel: LibraryViewModel
+    @State private var isShowingSettings = false
 
     private let columns = [
         GridItem(.flexible(), spacing: 12),
@@ -71,6 +72,52 @@ struct LibraryView: View {
         }
         .padding(.top, 8)
         .background(Color(uiColor: .canvas).ignoresSafeArea())
+        .glassNavigationBarTrailingCluster {
+            GlassNavBarIconButton(
+                systemImage: viewModel.layoutMode.toggleSymbol,
+                accessibilityLabel: viewModel.layoutMode.toggleAccessibilityLabel
+            ) {
+                withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
+                    viewModel.toggleLayoutMode()
+                }
+            }
+
+            GlassNavBarIconMenu(
+                systemImage: "ellipsis",
+                accessibilityLabel: "Library options"
+            ) {
+                Picker("Sort By", selection: $viewModel.sortOrder) {
+                    ForEach(LibrarySortOrder.allCases) { order in
+                        Text(order.title).tag(order)
+                    }
+                }
+
+                Divider()
+
+                Button {
+                    viewModel.loadLibrary()
+                } label: {
+                    Label("Refresh Library", systemImage: "arrow.clockwise")
+                }
+            }
+        } trailing: {
+            GlassNavBarIconButton(
+                systemImage: "gearshape",
+                accessibilityLabel: "Settings"
+            ) {
+                isShowingSettings = true
+            }
+        }
+        .sheet(isPresented: $isShowingSettings) {
+            SettingsView(
+                onRefreshLibrary: {
+                    viewModel.loadLibrary()
+                },
+                onDeleteLibrary: {
+                    viewModel.clearLibrary()
+                }
+            )
+        }
     }
 
     @ViewBuilder
@@ -80,13 +127,24 @@ struct LibraryView: View {
             Group {
                 if items.isEmpty {
                     LibraryEmptyFolderSpace()
-                } else {
+                } else if viewModel.layoutMode == .grid {
                     LazyVGrid(columns: columns, spacing: 18) {
                         ForEach(items) { item in
                             Button {
                                 viewModel.didSelectItem(item)
                             } label: {
                                 LibraryPosterCard(item: item)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                } else {
+                    LazyVStack(spacing: 12) {
+                        ForEach(items) { item in
+                            Button {
+                                viewModel.didSelectItem(item)
+                            } label: {
+                                LibraryListRow(item: item)
                             }
                             .buttonStyle(.plain)
                         }
@@ -255,6 +313,73 @@ private struct LibraryPosterCard: View {
                 .foregroundStyle(Color(uiColor: .textPrimary))
                 .lineLimit(1)
         }
+        .task(id: item.id) {
+            guard let url = item.posterURL else { return }
+            image = await withCheckedContinuation { continuation in
+                ImageLoader.load(url: url) { loaded in
+                    continuation.resume(returning: loaded)
+                }
+            }
+        }
+    }
+}
+
+private struct LibraryListRow: View {
+    let item: LibraryMediaItem
+
+    @State private var image: UIImage?
+
+    var body: some View {
+        HStack(spacing: 14) {
+            ZStack {
+                Color(uiColor: .surface)
+
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                } else {
+                    Image(systemName: "film")
+                        .font(.system(size: 18))
+                        .foregroundStyle(Color(uiColor: .textSecondary))
+                }
+            }
+            .frame(width: 52, height: 78)
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(Color(uiColor: .hairline), lineWidth: 0.8)
+            )
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(item.title)
+                    .font(Font(UIFont.cellTitle))
+                    .foregroundStyle(Color(uiColor: .textPrimary))
+                    .lineLimit(2)
+
+                if let subtitle = item.subtitle, !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(Font(UIFont.secondaryBody))
+                        .foregroundStyle(Color(uiColor: .textSecondary))
+                        .lineLimit(1)
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color(uiColor: .textSecondary))
+        }
+        .padding(10)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color(uiColor: .surface))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(Color(uiColor: .hairline), lineWidth: 0.8)
+        )
         .task(id: item.id) {
             guard let url = item.posterURL else { return }
             image = await withCheckedContinuation { continuation in
