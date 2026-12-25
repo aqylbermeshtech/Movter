@@ -19,7 +19,7 @@ protocol MediaFetching: AnyObject {
     func fetchPersonCredits(for id: Int) async throws -> [PersonCredit]
     func fetchDiscover(query: DiscoverQuery, page: Int) async throws -> MediaPage
     func fetchPopularMovies(page: Int) async throws -> MediaPage
-    func searchMovies(query: String, page: Int) async throws -> MediaPage
+    func searchMovies(query: String, page: Int, primaryReleaseYear: Int?) async throws -> MediaPage
 
     // MARK: - Backward-Compatible Closure APIs
 
@@ -72,6 +72,10 @@ protocol MediaFetching: AnyObject {
 // MARK: - Default Protocol Bridging
 
 extension MediaFetching {
+
+    func searchMovies(query: String, page: Int) async throws -> MediaPage {
+        try await searchMovies(query: query, page: page, primaryReleaseYear: nil)
+    }
 
     func fetchVideo(
         for id: Int, type: MediaType,
