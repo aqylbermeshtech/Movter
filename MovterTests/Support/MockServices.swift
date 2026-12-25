@@ -23,8 +23,10 @@ final class MockMediaFetching: MediaFetching, @unchecked Sendable {
     var discoverPages: [Int: MediaPage] = [:]
     var similarByID: [Int: [Media]] = [:]
     var genresByType: [MediaType: [GenreListResponse.Genre]] = [:]
+    var searchResults: [Media] = []
     var error: Error?
 
+    private(set) var requestedSearches: [(query: String, page: Int, year: Int?)] = []
     private(set) var requestedPopularPages: [Int] = []
     private(set) var requestedDiscoverPaths: [String] = []
     private(set) var requestedSimilarIDs: [Int] = []
@@ -82,10 +84,11 @@ final class MockMediaFetching: MediaFetching, @unchecked Sendable {
         }
     }
 
-    func searchMovies(query: String, page: Int) async throws -> MediaPage {
+    func searchMovies(query: String, page: Int, primaryReleaseYear: Int?) async throws -> MediaPage {
         try lock.withLock {
+            requestedSearches.append((query: query, page: page, year: primaryReleaseYear))
             if let error { throw error }
-            return MediaPage(items: [], isLastPage: true)
+            return MediaPage(items: searchResults, isLastPage: true)
         }
     }
 }

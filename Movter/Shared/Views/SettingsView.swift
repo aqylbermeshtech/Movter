@@ -7,7 +7,6 @@ import Combine
 import StoreKit
 import SwiftUI
 import UIKit
-import UniformTypeIdentifiers
 
 // MARK: - Settings Model & Store
 
@@ -208,7 +207,9 @@ struct SettingsView: View {
                 Text("This removes all saved items from your Watchlist, Coming Soon, Favorites, and Seen folders on this device.")
             }
             .sheet(isPresented: $isShowingLetterboxdImport) {
-                LetterboxdImportSheet(accent: accent)
+                LetterboxdImportViewFactory.makeImport(accent: accent) {
+                    onRefreshLibrary?()
+                }
             }
             .sheet(isPresented: $isShowingPrivacyPolicy) {
                 PrivacyPolicySheet(accent: accent)
@@ -837,28 +838,6 @@ private struct ProPillBadge: View {
     }
 }
 
-private struct LetterboxdIconBadge: View {
-    var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(Color(red: 0.12, green: 0.15, blue: 0.18))
-
-            HStack(spacing: -2) {
-                Circle()
-                    .fill(Color(red: 1.00, green: 0.50, blue: 0.00))
-                    .frame(width: 7, height: 7)
-                Circle()
-                    .fill(Color(red: 0.00, green: 0.88, blue: 0.33))
-                    .frame(width: 7, height: 7)
-                Circle()
-                    .fill(Color(red: 0.25, green: 0.74, blue: 0.96))
-                    .frame(width: 7, height: 7)
-            }
-        }
-        .frame(width: 24, height: 24)
-    }
-}
-
 private struct ReleaseRegionPickerView: View {
     @Binding var selection: ReleaseRegionOption
     let accent: Color
@@ -888,84 +867,6 @@ private struct ReleaseRegionPickerView: View {
         .background(Color(uiColor: .canvas).ignoresSafeArea())
         .navigationTitle("Release Region")
         .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-private struct LetterboxdImportSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    let accent: Color
-
-    @State private var isPresentingFileImporter = false
-    @State private var statusMessage: String?
-
-    var body: some View {
-        NavigationStack {
-            VStack(spacing: 20) {
-                LetterboxdIconBadge()
-                    .scaleEffect(2.4)
-                    .padding(.top, 24)
-                    .padding(.bottom, 12)
-
-                Text("Import from Letterboxd")
-                    .font(.title2.bold())
-                    .foregroundStyle(Color(uiColor: .textPrimary))
-
-                Text("Export your data from letterboxd.com/settings/data and select the ZIP archive or watchlist/watched CSV file to import into Movter.")
-                    .font(.subheadline)
-                    .foregroundStyle(Color(uiColor: .textSecondary))
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 24)
-
-                if let statusMessage {
-                    Text(statusMessage)
-                        .font(.footnote)
-                        .foregroundStyle(accent)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 24)
-                }
-
-                Button {
-                    isPresentingFileImporter = true
-                } label: {
-                    Label("Choose Letterboxd Export", systemImage: "doc.badge.plus")
-                        .font(.headline)
-                        .foregroundStyle(Color.black)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
-                        .background(
-                            Capsule(style: .continuous)
-                                .fill(accent)
-                        )
-                }
-                .padding(.horizontal, 24)
-                .padding(.top, 8)
-
-                Spacer()
-            }
-            .background(Color(uiColor: .canvas).ignoresSafeArea())
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                        .foregroundStyle(accent)
-                }
-            }
-            .fileImporter(
-                isPresented: $isPresentingFileImporter,
-                allowedContentTypes: [.commaSeparatedText, .zip],
-                allowsMultipleSelection: false
-            ) { result in
-                switch result {
-                case .success(let urls):
-                    if let file = urls.first {
-                        statusMessage = "Selected \"\(file.lastPathComponent)\". Ready to import."
-                    }
-                case .failure(let error):
-                    statusMessage = error.localizedDescription
-                }
-            }
-        }
-        .presentationDetents([.medium])
     }
 }
 

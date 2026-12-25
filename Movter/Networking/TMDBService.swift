@@ -168,16 +168,16 @@ final class TMDBService {
 
     // MARK: - Search
 
-    func searchMovies(query: String, page: Int) async throws -> MediaPage {
-        let url = try TMDBRequestBuilder.buildURL(
-            path: "search/movie",
-            apiKey: apiKey,
-            queryItems: [
-                URLQueryItem(name: "query", value: query),
-                URLQueryItem(name: "page", value: "\(page)"),
-                URLQueryItem(name: "include_adult", value: "false")
-            ]
-        )
+    func searchMovies(query: String, page: Int, primaryReleaseYear: Int?) async throws -> MediaPage {
+        var queryItems = [
+            URLQueryItem(name: "query", value: query),
+            URLQueryItem(name: "page", value: "\(page)"),
+            URLQueryItem(name: "include_adult", value: "false")
+        ]
+        if let primaryReleaseYear {
+            queryItems.append(URLQueryItem(name: "primary_release_year", value: "\(primaryReleaseYear)"))
+        }
+        let url = try TMDBRequestBuilder.buildURL(path: "search/movie", apiKey: apiKey, queryItems: queryItems)
         let response: MovieResponse = try await performRequest(url: url)
         return Self.page(from: response, requested: page)
     }
