@@ -234,6 +234,24 @@ final class MockWatchlistRepository: WatchlistRepository, @unchecked Sendable {
         }
     }
 
+    func merge(
+        _ items: [WatchlistItem],
+        into list: WatchlistPresentationType,
+        removing mediaIDs: Set<Int>
+    ) async throws {
+        try lock.withLock {
+            if let mutationError { throw mutationError }
+            var stored = list == .watchlist ? watchlist : watched
+            stored.removeAll { mediaIDs.contains($0.tmdbID) }
+            let knownIDs = Set(stored.map(\.tmdbID))
+            stored += items.filter { !knownIDs.contains($0.tmdbID) }
+            switch list {
+            case .watchlist: watchlist = stored
+            case .watched: watched = stored
+            }
+        }
+    }
+
     func isWatchlisted(mediaId: Int) async throws -> Bool {
         lock.withLock { watchlist.contains { $0.tmdbID == mediaId } }
     }
@@ -306,6 +324,16 @@ final class MockReviewsRepository: ReviewsRepository, @unchecked Sendable {
 
     func deleteReview(id: UUID) async throws {
         lock.withLock { reviews.removeAll { $0.id == id } }
+    }
+
+    func mergeReviews(_ newReviews: [Review]) async throws {
+        try lock.withLock {
+            if let saveError { throw saveError }
+            let knownIDs = Set(reviews.compactMap(\.tmdbID))
+            reviews += newReviews.filter { review in
+                review.tmdbID.map { !knownIDs.contains($0) } ?? true
+            }
+        }
     }
 }
 

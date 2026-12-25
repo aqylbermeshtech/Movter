@@ -42,6 +42,18 @@ final class DefaultWatchlistRepository: WatchlistRepository {
         }
     }
 
+    func merge(
+        _ items: [WatchlistItem],
+        into list: WatchlistPresentationType,
+        removing mediaIDs: Set<Int>
+    ) async throws {
+        try await mutate(list: list) { stored in
+            stored.removeAll { mediaIDs.contains($0.tmdbID) }
+            var knownIDs = Set(stored.map(\.tmdbID))
+            stored += items.filter { knownIDs.insert($0.tmdbID).inserted }
+        }
+    }
+
     // MARK: - Media Status Checks & Shortcuts
 
     func isWatchlisted(mediaId: Int) async throws -> Bool {

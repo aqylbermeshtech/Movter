@@ -194,6 +194,14 @@ private final class StubWatchlistRepository: WatchlistRepository {
         }
     }
 
+    func merge(
+        _ items: [WatchlistItem],
+        into list: WatchlistPresentationType,
+        removing mediaIDs: Set<Int>
+    ) async throws {
+        for item in items { try await save(item, to: list) }
+    }
+
     func isWatchlisted(mediaId: Int) async throws -> Bool {
         watchlist.contains { $0.tmdbID == mediaId }
     }

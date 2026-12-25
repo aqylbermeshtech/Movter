@@ -50,6 +50,18 @@ final class DefaultReviewsRepository: ReviewsRepository {
         }
     }
 
+    func mergeReviews(_ reviews: [Review]) async throws {
+        try await perform {
+            try self.localDataSource.mutateReviews { stored in
+                var knownIDs = Set(stored.compactMap(\.tmdbID))
+                stored += reviews.filter { review in
+                    guard let tmdbID = review.tmdbID else { return true }
+                    return knownIDs.insert(tmdbID).inserted
+                }
+            }
+        }
+    }
+
     // MARK: - Helpers
 
     private func perform<T>(_ work: @escaping () throws -> T) async throws -> T {
