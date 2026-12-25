@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,13 +14,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  checks:
-    runs-on: macos-26
-    timeout-minutes: 40
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
       - name: Scan rules
         run: python3 .claude/skills/daily-check/scripts/check-codebase.py
+
+  # Manual only: macOS runners can be unavailable. Run the tests locally before a PR.
+  tests:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
       # The tests use mocks, so the placeholder key in the example file is enough.
       - name: Create a placeholder secrets file
         run: |
