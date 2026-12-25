@@ -18,7 +18,7 @@ enum SwipeViewFactory {
         reviewsRepository: ReviewsRepository = DefaultReviewsRepository(),
         topFavoritesRepository: TopFavoritesRepository = DefaultTopFavoritesRepository(),
         artworkPrefetcher: HeroArtworkPrefetching? = DefaultHeroArtworkPrefetcher(),
-        cardViewFactory: @escaping (Media) -> SwipeCardView = { SwipeCardView(media: $0) }
+        cardViewFactory: @escaping @MainActor (Media) -> SwipeCardView = { SwipeCardView(media: $0) }
     ) -> UIViewController {
         let fetchDeckUseCase = DefaultFetchPopularSwipeDeckUseCase(popularMoviesRepository: popularMoviesRepository)
         let swipeCardUseCase = DefaultSwipeCardUseCase(seenFilmsRepository: seenFilmsRepository, watchlistRepository: watchlistRepository)

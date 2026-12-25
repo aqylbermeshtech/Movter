@@ -36,7 +36,7 @@ final class SwipeDeckViewController: UIViewController {
 
     private let viewModel: SwipeDeckViewModel
     private var coordinator: SwipeCoordinator?
-    private let cardViewFactory: (Media) -> SwipeCardView
+    private let cardViewFactory: @MainActor (Media) -> SwipeCardView
 
     private(set) var cardViews: [SwipeCardView] = []
     private let posterTransition = PosterTransitionController()
@@ -114,7 +114,7 @@ final class SwipeDeckViewController: UIViewController {
     init(
         viewModel: SwipeDeckViewModel,
         coordinator: SwipeCoordinator? = nil,
-        cardViewFactory: @escaping (Media) -> SwipeCardView = { SwipeCardView(media: $0) }
+        cardViewFactory: @escaping @MainActor (Media) -> SwipeCardView = { SwipeCardView(media: $0) }
     ) {
         self.viewModel = viewModel
         self.cardViewFactory = cardViewFactory

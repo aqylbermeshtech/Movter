@@ -19,3 +19,11 @@ xcuserdata/
 # Swift Package Manager
 .build/
 *.build/
+
+# Screenshots from the simulator-tester agent. The reports beside them are kept.
+agents/audit/screenshots/
+
+# Personal Claude Code settings and session worktrees.
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
