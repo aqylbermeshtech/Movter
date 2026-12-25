@@ -1,0 +1,29 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - name: Scan rules
+        run: python3 .claude/skills/daily-check/scripts/check-codebase.py
+      # The tests use mocks, so the placeholder key in the example file is enough.
+      - name: Create a placeholder secrets file
+        run: |
+          mkdir -p Config
+          cp Movter/Config/Secrets.xcconfig.example Config/Secrets.xcconfig
+      - name: Build and test
+        run: .claude/skills/daily-check/scripts/run-tests.sh
