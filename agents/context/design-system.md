@@ -75,17 +75,17 @@ Tokens live in `Typography.swift` and are named for the job, not the size. Use t
 
 - Motion explains where something went. Do not add decorative loops; the skeleton pulse is the only one.
 - An animation must survive interruption: a second swipe, an undo, or a back gesture in the middle.
-- Haptics: light impact when a swipe crosses the commit threshold, selection feedback in `ScorePicker`. Do not add more without a reason.
+- Haptics: light impact when a swipe crosses the commit threshold. Do not add more without a reason.
 
 ## Reuse first
 
-`MediaCell`, `ActorCell`, `SkeletonGridView` (loading), `OfflinePlaceholderView` (no network), `ToastView` (confirmation), `ScorePicker`, `RatingStar`, `RatingFormatter`, `ExpandableTextLabel`, `GradientView`. SwiftUI empty states use `ContentUnavailableView`.
+`MediaCell`, `ActorCell`, `SkeletonGridView` (loading), `OfflinePlaceholderView` (no network), `ToastView` (confirmation), `RatingStar`, `RatingFormatter`, `ExpandableTextLabel`, `GradientView`. SwiftUI empty states use `ContentUnavailableView`.
 
 Every screen that loads content handles four states: loading, loaded, empty, and failed or offline.
 
 ## Accessibility
 
 - An icon-only button needs an `accessibilityLabel` that names the action.
-- A custom control needs a value and adjustable actions. `ScorePicker` is the model.
+- A custom control needs a value and adjustable actions.
 - Never show a state by color alone.
 - **Known gaps:** fonts do not scale with Dynamic Type, and animations ignore Reduce Motion. Do not report them as new bugs. New large or repeating motion must respect Reduce Motion.

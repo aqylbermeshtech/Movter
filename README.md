@@ -1,6 +1,6 @@
 # Movter (not final product, under construction)
 
-**Keep the ticket.** An iOS film app: browse what's trending, discover films with an on-device personalized swipe deck, organize your library, and score what you've seen — every review you save becomes a ticket stub worth keeping.
+**Keep the ticket.** An iOS film app: browse what's trending, discover films with an on-device personalized swipe deck, organize your library, and import your Letterboxd ratings — every rated film becomes a ticket stub worth keeping.
 
 ## App Preview
 
@@ -31,9 +31,9 @@
 
 ## Features
 
-- **Home & Search** — a hero carousel and genre-filtered trending grid, plus a search overlay with recent searches and discover filters (release decade, streaming service, popularity, rating, and upcoming releases). Every details screen carries the trailer, full cast & crew, actor filmographies, similar titles, tracking controls, favorites, and your review.
+- **Home & Search** — a hero carousel and genre-filtered trending grid, plus a search overlay with recent searches and discover filters (release decade, streaming service, popularity, rating, and upcoming releases). Every details screen carries the trailer, full cast & crew, actor filmographies, similar titles, tracking controls, and favorites.
 - **Swipe** — a personalized discovery deck built on an on-device taste engine. Cards show rating (or `Upcoming`), primary genre, and release year pills over prefetched textless posters with cross-dissolve upgrades. Supports velocity-aware gesture physics, real-time background stack interpolation, threshold haptics, **Undo**, a **14-day "Maybe Later" cooldown**, and an interactive 10-card session checkpoint (**Deal 10 More** / **Open Watchlist**).
-- **Stubs & Reviews** — score films 1–10 with notes, collect saved reviews in an interactive stacked ticket-stub deck, and curate your Top Favorites.
+- **Stubs** — import your ratings from Letterboxd, collect them in an interactive stacked ticket-stub deck, and curate your Top Favorites.
 - **Library** — organize your films across **Watchlist**, **Coming Soon**, **Favorites**, and **Seen** folders with live search.
 
 ## Swipe Discovery Algorithm
@@ -61,7 +61,7 @@ Movter/
 │   ├── Modules/
 │   │   ├── LibraryTab/       Watchlist, Coming Soon, Favorites, Seen folders
 │   │   ├── MoviesTab/        Home carousel, trending grid, search overlay, details, cast, actor
-│   │   ├── ReviewsTab/       Review editor, film picker, reviews list, ticket stub
+│   │   ├── ReviewsTab/       Review storage, film picker, ticket stub
 │   │   ├── StubsTab/         Stacked stubs deck & Top Favorites
 │   │   └── SwipeTab/         Personalized swipe deck, taste engine, reranker, watchlist
 │   └── Shared/               Custom tab bar, transitions, rating formatter, reusable views

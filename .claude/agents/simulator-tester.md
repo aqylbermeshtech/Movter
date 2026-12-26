@@ -18,13 +18,13 @@ If you were given screens, test those. Otherwise test every flow below.
    - **Home:** carousel, genre filter, grid paging, search, a search with no results.
    - **Details:** trailer, cast, an actor's films, similar titles, watchlist and seen buttons, then back.
    - **Swipe:** right, left, a drag released halfway, Undo, a tap to open details.
-   - **Stubs:** score a film, save the review, open the ticket and the stack, edit Top Favorites.
+   - **Stubs:** open the stack and a ticket, edit Top Favorites. Tickets come only from a Letterboxd import in Settings, so without one, check the empty state.
    - **Library:** each folder, search, layout toggle, sort menu, Settings.
 5. Check that tabs agree: a film added in Swipe shows in Library, and a removed one goes away.
 6. Repeat the main screens in dark mode with `set_appearance`, then set it back.
-7. Relaunch the app and check that reviews and lists are still there.
+7. Relaunch the app and check that tickets and lists are still there.
 
-Do not use Delete Library in Settings, and do not erase the simulator, unless the request says so. Delete the test reviews and list items that you added.
+Do not use Delete Library in Settings, and do not erase the simulator, unless the request says so. Delete the list items that you added.
 
 Save screenshots with `xcrun simctl io <device id> screenshot agents/audit/screenshots/<date>/<name>.png`. Git ignores that folder.
 
