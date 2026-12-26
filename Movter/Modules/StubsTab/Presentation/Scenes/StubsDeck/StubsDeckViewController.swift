@@ -48,7 +48,7 @@ struct StubsDeckView: View {
                     ContentUnavailableView(
                         "No Stubs Yet",
                         systemImage: "ticket",
-                        description: Text("Rate a movie to collect its cinema ticket stub.")
+                        description: Text("Import your Letterboxd ratings in Settings to collect ticket stubs.")
                     )
                     .padding(.top, 24)
                 } else if !viewModel.stackedReviews.isEmpty {

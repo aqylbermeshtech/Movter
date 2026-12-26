@@ -58,7 +58,6 @@ final class AppSettingsStore: ObservableObject {
         static let releaseRegion = "movter.settings.releaseRegion"
         static let trackMovies = "movter.settings.trackMovies"
         static let includeSpecials = "movter.settings.includeSpecials"
-        static let stubPopup = "movter.settings.stubPopup"
         static let accentColor = "movter.settings.accentColor"
         static let leftHandedLayout = "movter.settings.leftHandedLayout"
         static let liveActivities = "movter.settings.liveActivities"
@@ -76,10 +75,6 @@ final class AppSettingsStore: ObservableObject {
 
     @Published var includeSpecials: Bool {
         didSet { defaults.set(includeSpecials, forKey: Keys.includeSpecials) }
-    }
-
-    @Published var stubPopup: Bool {
-        didSet { defaults.set(stubPopup, forKey: Keys.stubPopup) }
     }
 
     @Published var accentColor: SettingsAccentColor {
@@ -108,7 +103,6 @@ final class AppSettingsStore: ObservableObject {
         self.releaseRegion = savedRegion
         self.trackMovies = defaults.object(forKey: Keys.trackMovies) as? Bool ?? true
         self.includeSpecials = defaults.object(forKey: Keys.includeSpecials) as? Bool ?? true
-        self.stubPopup = defaults.object(forKey: Keys.stubPopup) as? Bool ?? true
         self.accentColor = savedAccent
         self.leftHandedLayout = defaults.bool(forKey: Keys.leftHandedLayout)
         self.liveActivities = defaults.object(forKey: Keys.liveActivities) as? Bool ?? true
@@ -323,17 +317,8 @@ struct SettingsView: View {
                     Text("Include Specials")
                 }
             }
-
-            Toggle(isOn: $settings.stubPopup) {
-                HStack(spacing: 14) {
-                    settingsLeadingIcon("ticket")
-                    Text("Stub Popup")
-                }
-            }
         } header: {
             Text("General")
-        } footer: {
-            Text("Pops open a ticket stub — with a die-cut sticker — when you rate a film or mark a movie seen. Your stubs collect either way.")
         }
         .listRowBackground(Color(uiColor: .surface))
     }

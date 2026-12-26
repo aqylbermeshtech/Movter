@@ -13,7 +13,6 @@ final class MediaDetailsViewController: UIViewController {
     private let viewModel: MediaDetailsViewModel
     private let scrollView = UIScrollView()
     private var isBarCollapsed = false
-    private var keyboardOverlap: CGFloat = 0
 
     init(viewModel: MediaDetailsViewModel) {
         self.viewModel = viewModel
@@ -219,21 +218,6 @@ final class MediaDetailsViewController: UIViewController {
         return view
     }()
 
-    private let reviewLabel: UILabel = {
-        let label = UILabel()
-        label.font = .sectionHeader
-        label.text = "Your Review"
-        label.textColor = .textPrimary
-        label.translatesAutoresizingMaskIntoConstraints = false
-        return label
-    }()
-
-    private let miniReviewView: MiniReviewView = {
-        let view = MiniReviewView()
-        view.translatesAutoresizingMaskIntoConstraints = false
-        return view
-    }()
-
     private let castPlaceholderTitleLabel: UILabel = {
         let label = UILabel()
         label.font = .placeholderTitle
@@ -316,18 +300,6 @@ final class MediaDetailsViewController: UIViewController {
             name: ThemeManager.themeDidChangeNotification,
             object: nil
         )
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(keyboardWillChangeFrame),
-            name: UIResponder.keyboardWillChangeFrameNotification,
-            object: nil
-        )
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(keyboardWillHide),
-            name: UIResponder.keyboardWillHideNotification,
-            object: nil
-        )
     }
     
     private func configure() {
@@ -390,11 +362,6 @@ final class MediaDetailsViewController: UIViewController {
                 }
             }
         }
-        viewModel.onReviewUpdate = { [weak self] in
-            guard let self = self else { return }
-            guard !self.miniReviewView.isEditingOpinion else { return }
-            self.miniReviewView.configure(with: self.viewModel.existingReview)
-        }
 
         similarCarouselView.onSelect = { [weak self] media in
             guard let self = self else { return }
@@ -403,28 +370,6 @@ final class MediaDetailsViewController: UIViewController {
 
         descriptionView.onToggle = { [weak self] in
             self?.view.layoutIfNeeded()
-        }
-
-        miniReviewView.onSeeTicket = { [weak self] in
-            self?.showTicket()
-        }
-        miniReviewView.onScoreChange = { [weak self] score in
-            guard Review.scoreRange.contains(score) else { return }
-            self?.viewModel.markWatchedIfNeeded()
-        }
-        miniReviewView.onSave = { [weak self] score, text in
-            guard let self = self else { return }
-            self.miniReviewView.setSaving(true)
-            self.viewModel.saveReview(score: score, text: text) { result in
-                self.miniReviewView.setSaving(false)
-                switch result {
-                case .success:
-                    self.viewModel.markWatchedIfNeeded()
-                    self.miniReviewView.showSaved()
-                case let .failure(error):
-                    self.miniReviewView.showError(error.localizedDescription)
-                }
-            }
         }
     }
 
@@ -531,12 +476,6 @@ final class MediaDetailsViewController: UIViewController {
         posterMetaLabel.isHidden = parts.isEmpty
     }
     
-    private func showTicket() {
-        guard let review = viewModel.existingReview else { return }
-        let ticketVC = TicketViewController(review: review)
-        present(UINavigationController(rootViewController: ticketVC), animated: true)
-    }
-
     @objc private func trailerTapped() {
         viewModel.showTrailer()
     }
@@ -567,8 +506,6 @@ final class MediaDetailsViewController: UIViewController {
         let stack = UIStackView(arrangedSubviews: [
             metadataLabel,
             descriptionView,
-            reviewLabel,
-            miniReviewView,
             castHeaderView,
             castCollectionView,
             castPlaceholderView,
@@ -578,7 +515,6 @@ final class MediaDetailsViewController: UIViewController {
 
         stack.axis = .vertical
         stack.spacing = 20
-        stack.setCustomSpacing(10, after: reviewLabel)
         stack.setCustomSpacing(10, after: castHeaderView)
         stack.setCustomSpacing(10, after: similarLabel)
         stack.translatesAutoresizingMaskIntoConstraints = false
@@ -587,12 +523,6 @@ final class MediaDetailsViewController: UIViewController {
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         scrollView.contentInsetAdjustmentBehavior = .never
         scrollView.delegate = self
-        scrollView.keyboardDismissMode = .interactive
-
-        let dismissTap = UITapGestureRecognizer(target: self, action: #selector(dismissKeyboardOnTap))
-        dismissTap.cancelsTouchesInView = false
-        dismissTap.delegate = self
-        scrollView.addGestureRecognizer(dismissTap)
         scrollView.addSubview(imageView)
         scrollView.addSubview(stack)
 
@@ -647,31 +577,10 @@ final class MediaDetailsViewController: UIViewController {
     }
 
     private func updateScrollInsets() {
-        let bottom = max(view.safeAreaInsets.bottom, keyboardOverlap)
+        let bottom = view.safeAreaInsets.bottom
         guard scrollView.contentInset.bottom != bottom else { return }
         scrollView.contentInset.bottom = bottom
         scrollView.verticalScrollIndicatorInsets.bottom = bottom
-    }
-
-    @objc private func keyboardWillChangeFrame(_ notification: Notification) {
-        guard let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
-        else { return }
-        keyboardOverlap = max(0, view.bounds.maxY - view.convert(frame, from: nil).minY)
-        updateScrollInsets()
-
-        if miniReviewView.isEditingOpinion {
-            let rect = scrollView.convert(miniReviewView.bounds, from: miniReviewView)
-            scrollView.scrollRectToVisible(rect.insetBy(dx: 0, dy: -12), animated: true)
-        }
-    }
-
-    @objc private func dismissKeyboardOnTap() {
-        view.endEditing(true)
-    }
-
-    @objc private func keyboardWillHide() {
-        keyboardOverlap = 0
-        updateScrollInsets()
     }
 
     // MARK: - Navigation bar
@@ -705,7 +614,6 @@ final class MediaDetailsViewController: UIViewController {
         super.viewWillAppear(animated)
         enableInteractivePopGesture()
         applyBarAppearance(collapsed: isBarCollapsed)
-        viewModel.loadReview()
         viewModel.loadWatchedState()
         viewModel.loadWatchlistState()
     }
@@ -758,20 +666,6 @@ extension MediaDetailsViewController: UICollectionViewDelegate, UICollectionView
         guard viewModel.actors.indices.contains(indexPath.item) else { return }
         let actor = viewModel.actors[indexPath.item]
         viewModel.showActorDetails(actorId: actor.id, name: actor.name)
-    }
-}
-
-
-// MARK: - Tap-to-dismiss
-
-extension MediaDetailsViewController: UIGestureRecognizerDelegate {
-
-    func gestureRecognizer(
-        _ gestureRecognizer: UIGestureRecognizer,
-        shouldReceive touch: UITouch
-    ) -> Bool {
-        guard let touched = touch.view else { return true }
-        return !touched.isDescendant(of: miniReviewView)
     }
 }
 

@@ -26,8 +26,6 @@ enum MoviesViewFactory {
         let watchStatusUseCase = DefaultGetMediaWatchStatusUseCase()
         let toggleWatchlistUseCase = DefaultToggleWatchlistUseCase()
         let toggleWatchedUseCase = DefaultToggleWatchedUseCase()
-        let getReviewUseCase = DefaultGetUserReviewForMovieUseCase()
-        let saveReviewUseCase = DefaultSaveUserReviewUseCase()
 
         let viewModel = MediaDetailsViewModel(
             media: media,
@@ -38,8 +36,6 @@ enum MoviesViewFactory {
             watchStatusUseCase: watchStatusUseCase,
             toggleWatchlistUseCase: toggleWatchlistUseCase,
             toggleWatchedUseCase: toggleWatchedUseCase,
-            getReviewUseCase: getReviewUseCase,
-            saveReviewUseCase: saveReviewUseCase,
             coordinator: coordinator
         )
         return MediaDetailsViewController(viewModel: viewModel)

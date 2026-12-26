@@ -10,8 +10,7 @@ import Foundation
 struct Review: Codable, Equatable {
 
     static let scoreRange = 1...10
-    /// Lives here rather than on the editor view model: the domain layer validates
-    /// against it, and the domain must not depend on presentation.
+    /// The Letterboxd import cuts longer reviews to this length.
     static let maxReviewLength = 2000
 
     let id: UUID
@@ -53,19 +52,6 @@ struct Review: Codable, Equatable {
         self.genreIDs = genreIDs
     }
 
-    init(from media: Media, score: Int, reviewText: String = "") {
-        self.init(
-            filmTitle: media.displayName,
-            filmYear: media.year,
-            tmdbID: media.id,
-            posterPath: media.posterPath,
-            backdropPath: media.backdropPath,
-            score: score,
-            reviewText: reviewText,
-            genreIDs: media.genreIds
-        )
-    }
-
     var posterURL: URL? { TMDBImageURL.url(path: posterPath, width: .poster) }
 
     var ticketArtworkURL: URL? {
@@ -75,11 +61,5 @@ struct Review: Codable, Equatable {
 
     var ticketArtworkAspect: CGFloat {
         backdropPath == nil ? 3.0 / 2.0 : 9.0 / 16.0
-    }
-
-    var titleWithYear: String { filmTitle.withYear(filmYear) }
-
-    var hasReviewText: Bool {
-        !reviewText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }

@@ -17,8 +17,6 @@ final class MediaDetailsViewModel {
     private let watchStatusUseCase: GetMediaWatchStatusUseCase
     private let toggleWatchlistUseCase: ToggleWatchlistUseCase
     private let toggleWatchedUseCase: ToggleWatchedUseCase
-    private let getReviewUseCase: GetUserReviewForMovieUseCase
-    private let saveReviewUseCase: SaveUserReviewUseCase
     private let favoritesRepository: TopFavoritesRepository
     private let updateFavoritesUseCase: UpdateTopFavoritesUseCase
     private weak var coordinator: MoviesCoordinator?
@@ -74,10 +72,6 @@ final class MediaDetailsViewModel {
         (isWatched || isInWatchlist) ? "checkmark" : "plus"
     }
 
-    // MARK: - Review
-    private(set) var existingReview: Review?
-    var onReviewUpdate: (() -> Void)?
-
     init(
         media: Media,
         creditsUseCase: GetMovieCreditsUseCase = DefaultGetMovieCreditsUseCase(),
@@ -87,8 +81,6 @@ final class MediaDetailsViewModel {
         watchStatusUseCase: GetMediaWatchStatusUseCase = DefaultGetMediaWatchStatusUseCase(),
         toggleWatchlistUseCase: ToggleWatchlistUseCase = DefaultToggleWatchlistUseCase(),
         toggleWatchedUseCase: ToggleWatchedUseCase = DefaultToggleWatchedUseCase(),
-        getReviewUseCase: GetUserReviewForMovieUseCase = DefaultGetUserReviewForMovieUseCase(),
-        saveReviewUseCase: SaveUserReviewUseCase = DefaultSaveUserReviewUseCase(),
         favoritesRepository: TopFavoritesRepository = DefaultTopFavoritesRepository(),
         updateFavoritesUseCase: UpdateTopFavoritesUseCase? = nil,
         coordinator: MoviesCoordinator? = nil,
@@ -102,8 +94,6 @@ final class MediaDetailsViewModel {
         self.watchStatusUseCase = watchStatusUseCase
         self.toggleWatchlistUseCase = toggleWatchlistUseCase
         self.toggleWatchedUseCase = toggleWatchedUseCase
-        self.getReviewUseCase = getReviewUseCase
-        self.saveReviewUseCase = saveReviewUseCase
         self.favoritesRepository = favoritesRepository
         self.updateFavoritesUseCase = updateFavoritesUseCase
             ?? DefaultUpdateTopFavoritesUseCase(repository: favoritesRepository)
@@ -172,52 +162,6 @@ final class MediaDetailsViewModel {
                 self.onWatchlistChange?()
                 self.onWatchedChange?()
             } catch {}
-        }
-    }
-
-    func markWatchedIfNeeded() {
-        guard !isWatched else { return }
-        toggleWatched()
-    }
-
-    func loadReview() {
-        Task { [weak self] in
-            guard let self = self else { return }
-            do {
-                self.existingReview = try await self.getReviewUseCase.execute(for: self.media.id)
-                self.onReviewUpdate?()
-            } catch {}
-        }
-    }
-
-    func saveReview(score: Int, text: String, completion: @escaping (Result<Void, Error>) -> Void) {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let review: Review
-        if let existing = existingReview {
-            review = Review(
-                id: existing.id,
-                filmTitle: existing.filmTitle,
-                filmYear: existing.filmYear,
-                tmdbID: existing.tmdbID,
-                posterPath: existing.posterPath,
-                backdropPath: existing.backdropPath ?? media.backdropPath,
-                score: score,
-                reviewText: trimmed,
-                createdAt: existing.createdAt,
-                genreIDs: existing.genreIDs ?? media.genreIds
-            )
-        } else {
-            review = Review(from: media, score: score, reviewText: trimmed)
-        }
-
-        Task { [weak self] in
-            do {
-                try await self?.saveReviewUseCase.execute(review)
-                self?.existingReview = review
-                completion(.success(()))
-            } catch {
-                completion(.failure(error))
-            }
         }
     }
 
