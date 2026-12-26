@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Flat in-app copy of AppIcon.icon. Change both together. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2E2E2E"/>
+      <stop offset="1" stop-color="#141415"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#tile)"/>
+  <path fill="#F2EDE0" fill-rule="evenodd" d="M184 272H336L588 752H436Z" />
+  <path fill="#B98A2B" fill-rule="evenodd" d="M688 272H840L588 752H436Z" />
+  <path fill="#E0B54A" fill-rule="evenodd" d="M184 272H336V752H302a42 42 0 0 0 -84 0H184ZM688 272H840V752H806a42 42 0 0 0 -84 0H688ZM191.2 612a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM221.6 612a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM252 612a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM282.4 612a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM312.8 612a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM695.2 612a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM725.6 612a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM756 612a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM786.4 612a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM816.8 612a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z" />
+</svg>

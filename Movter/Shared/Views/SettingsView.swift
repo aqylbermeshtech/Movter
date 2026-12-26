@@ -756,53 +756,18 @@ struct SettingsView: View {
 private struct MovterAppIconView: View {
     let size: CGFloat
 
-    private var bundleAppIcon: UIImage? {
-        if let icons = Bundle.main.infoDictionary?["CFBundleIcons"] as? [String: Any],
-           let primary = icons["CFBundlePrimaryIcon"] as? [String: Any],
-           let files = primary["CFBundleIconFiles"] as? [String],
-           let last = files.last,
-           let image = UIImage(named: last) {
-            return image
-        }
-        return UIImage(named: "AppIcon")
-    }
-
     var body: some View {
-        Group {
-            if let image = bundleAppIcon {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                ZStack {
-                    LinearGradient(
-                        colors: [
-                            Color(red: 0.14, green: 0.14, blue: 0.18),
-                            Color(red: 0.06, green: 0.06, blue: 0.08)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-
-                    Image(systemName: "film.stack.fill")
-                        .font(.system(size: size * 0.44, weight: .semibold))
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [Color.white, Color(white: 0.78)],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-                }
-            }
-        }
-        .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
-        )
-        .shadow(color: Color.black.opacity(0.35), radius: 12, x: 0, y: 6)
+        Image(.movterLogo)
+            .resizable()
+            .scaledToFill()
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
+            )
+            .shadow(color: Color.black.opacity(0.35), radius: 12, x: 0, y: 6)
+            .accessibilityHidden(true)
     }
 }
 
