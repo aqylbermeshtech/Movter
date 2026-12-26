@@ -36,57 +36,18 @@ enum SettingsAccentColor: String, CaseIterable, Identifiable {
     }
 }
 
-enum ReleaseRegionOption: String, CaseIterable, Identifiable {
-    case followDevice = "Follow Device"
-    case unitedStates = "United States"
-    case unitedKingdom = "United Kingdom"
-    case canada = "Canada"
-    case kazakhstan = "Kazakhstan"
-    case japan = "Japan"
-    case southKorea = "South Korea"
-    case france = "France"
-    case germany = "Germany"
-
-    var id: String { rawValue }
-}
-
 @MainActor
 final class AppSettingsStore: ObservableObject {
     static let shared = AppSettingsStore()
 
     private enum Keys {
-        static let releaseRegion = "movter.settings.releaseRegion"
-        static let trackMovies = "movter.settings.trackMovies"
-        static let includeSpecials = "movter.settings.includeSpecials"
         static let accentColor = "movter.settings.accentColor"
-        static let leftHandedLayout = "movter.settings.leftHandedLayout"
-        static let liveActivities = "movter.settings.liveActivities"
     }
 
     private let defaults: UserDefaults
 
-    @Published var releaseRegion: ReleaseRegionOption {
-        didSet { defaults.set(releaseRegion.rawValue, forKey: Keys.releaseRegion) }
-    }
-
-    @Published var trackMovies: Bool {
-        didSet { defaults.set(trackMovies, forKey: Keys.trackMovies) }
-    }
-
-    @Published var includeSpecials: Bool {
-        didSet { defaults.set(includeSpecials, forKey: Keys.includeSpecials) }
-    }
-
     @Published var accentColor: SettingsAccentColor {
         didSet { defaults.set(accentColor.rawValue, forKey: Keys.accentColor) }
-    }
-
-    @Published var leftHandedLayout: Bool {
-        didSet { defaults.set(leftHandedLayout, forKey: Keys.leftHandedLayout) }
-    }
-
-    @Published var liveActivities: Bool {
-        didSet { defaults.set(liveActivities, forKey: Keys.liveActivities) }
     }
 
     @Published var selectedTheme: AppTheme {
@@ -95,17 +56,10 @@ final class AppSettingsStore: ObservableObject {
 
     private init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        let savedRegion = defaults.string(forKey: Keys.releaseRegion)
-            .flatMap(ReleaseRegionOption.init(rawValue:)) ?? .followDevice
         let savedAccent = defaults.string(forKey: Keys.accentColor)
             .flatMap(SettingsAccentColor.init(rawValue:)) ?? .yellow
 
-        self.releaseRegion = savedRegion
-        self.trackMovies = defaults.object(forKey: Keys.trackMovies) as? Bool ?? true
-        self.includeSpecials = defaults.object(forKey: Keys.includeSpecials) as? Bool ?? true
         self.accentColor = savedAccent
-        self.leftHandedLayout = defaults.bool(forKey: Keys.leftHandedLayout)
-        self.liveActivities = defaults.object(forKey: Keys.liveActivities) as? Bool ?? true
         self.selectedTheme = ThemeManager.shared.currentTheme
     }
 }
@@ -151,7 +105,6 @@ struct SettingsView: View {
         Movter Diagnostics
         \(versionString)
         Theme: \(settings.selectedTheme.displayName)
-        Region: \(settings.releaseRegion.rawValue)
         OS: \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)
         Device: \(UIDevice.current.model)
         """
@@ -162,9 +115,7 @@ struct SettingsView: View {
             List {
                 headerSection
                 proSection
-                generalSection
                 appearanceSection
-                notificationsSection
                 libraryImportSection
                 libraryManagementSection
                 deleteLibrarySection
@@ -190,7 +141,7 @@ struct SettingsView: View {
             .alert("Movter Pro", isPresented: $isShowingProAlert) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("All Movter Pro features — custom accent colors, Live Activities, and unlimited ticket stubs — are unlocked for free during beta.")
+                Text("All Movter Pro features — custom accent colors and unlimited ticket stubs — are unlocked for free during beta.")
             }
             .alert("Delete Library?", isPresented: $isShowingDeleteConfirmation) {
                 Button("Delete Library", role: .destructive) {
@@ -270,59 +221,6 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - General
-
-    private var generalSection: some View {
-        Section {
-            Button {
-                openSystemSettings()
-            } label: {
-                HStack(spacing: 14) {
-                    settingsLeadingIcon("globe")
-                    Text("Language")
-                        .foregroundStyle(Color(uiColor: .textPrimary))
-                    Spacer()
-                    Text("System Default")
-                        .foregroundStyle(Color(uiColor: .textSecondary))
-                    chevronIcon
-                }
-            }
-
-            NavigationLink {
-                ReleaseRegionPickerView(
-                    selection: $settings.releaseRegion,
-                    accent: accent
-                )
-            } label: {
-                HStack(spacing: 14) {
-                    settingsLeadingIcon("mappin.and.ellipse")
-                    Text("Release Region")
-                        .foregroundStyle(Color(uiColor: .textPrimary))
-                    Spacer()
-                    Text(settings.releaseRegion.rawValue)
-                        .foregroundStyle(Color(uiColor: .textSecondary))
-                }
-            }
-
-            Toggle(isOn: $settings.trackMovies) {
-                HStack(spacing: 14) {
-                    settingsLeadingIcon("film")
-                    Text("Track Movies")
-                }
-            }
-
-            Toggle(isOn: $settings.includeSpecials) {
-                HStack(spacing: 14) {
-                    settingsLeadingIcon("star")
-                    Text("Include Specials")
-                }
-            }
-        } header: {
-            Text("General")
-        }
-        .listRowBackground(Color(uiColor: .surface))
-    }
-
     // MARK: - Appearance
 
     private var appearanceSection: some View {
@@ -395,58 +293,8 @@ struct SettingsView: View {
                 }
                 .padding(.vertical, 4)
             }
-
-            Toggle(isOn: $settings.leftHandedLayout) {
-                HStack(spacing: 14) {
-                    settingsLeadingIcon("hand.raised")
-                    Text("Left-Handed Layout")
-                }
-            }
         } header: {
             Text("Appearance")
-        } footer: {
-            Text("Left-Handed Layout moves quick action buttons to the left side of rows for easier thumb reach.")
-        }
-        .listRowBackground(Color(uiColor: .surface))
-    }
-
-    // MARK: - Notifications
-
-    private var notificationsSection: some View {
-        Section {
-            HStack(spacing: 14) {
-                Image(systemName: "bell.slash")
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(accent)
-                    .frame(width: 24)
-
-                Text("Release Reminders")
-                    .foregroundStyle(Color(uiColor: .textPrimary))
-
-                Spacer()
-
-                Text("Off")
-                    .foregroundStyle(Color(uiColor: .textSecondary))
-            }
-
-            Button {
-                openSystemSettings()
-            } label: {
-                Text("Turn On in Settings")
-                    .foregroundStyle(accent)
-            }
-
-            Toggle(isOn: $settings.liveActivities) {
-                HStack(spacing: 14) {
-                    settingsLeadingIcon("clock.badge")
-                    Text("Live Activities")
-                    ProPillBadge(accent: accent)
-                }
-            }
-        } header: {
-            Text("Notifications")
-        } footer: {
-            Text("Get notified the moment a movie in your Coming Soon list releases. Live Activities put a live countdown on your Lock Screen and Dynamic Island.")
         }
         .listRowBackground(Color(uiColor: .surface))
     }
@@ -744,11 +592,6 @@ struct SettingsView: View {
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(Color(uiColor: .textSecondary))
     }
-
-    private func openSystemSettings() {
-        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
-        openURL(url)
-    }
 }
 
 // MARK: - Supporting Views
@@ -785,38 +628,6 @@ private struct ProPillBadge: View {
                 Capsule(style: .continuous)
                     .fill(accent.opacity(0.18))
             )
-    }
-}
-
-private struct ReleaseRegionPickerView: View {
-    @Binding var selection: ReleaseRegionOption
-    let accent: Color
-
-    var body: some View {
-        List {
-            ForEach(ReleaseRegionOption.allCases) { region in
-                Button {
-                    selection = region
-                } label: {
-                    HStack {
-                        Text(region.rawValue)
-                            .foregroundStyle(Color(uiColor: .textPrimary))
-                        Spacer()
-                        if selection == region {
-                            Image(systemName: "checkmark")
-                                .fontWeight(.semibold)
-                                .foregroundStyle(accent)
-                        }
-                    }
-                }
-                .listRowBackground(Color(uiColor: .surface))
-            }
-        }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        .background(Color(uiColor: .canvas).ignoresSafeArea())
-        .navigationTitle("Release Region")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
