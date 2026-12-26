@@ -9,21 +9,15 @@ import UIKit
 
 final class FilmPickerViewController: UIViewController {
 
-    var onPick: ((FilmSelection) -> Void)?
-    var onSelect: ((FilmSelection) -> Void)? {
-        get { onPick }
-        set { onPick = newValue }
-    }
+    var onSelect: ((FilmSelection) -> Void)?
 
     private let searchController = UISearchController(searchResultsController: nil)
     private let tableView = UITableView(frame: .zero, style: .plain)
 
     private let viewModel: FilmPickerViewModel
-    private weak var coordinator: ReviewsCoordinator?
 
-    init(viewModel: FilmPickerViewModel = FilmPickerViewModel(), coordinator: ReviewsCoordinator? = nil) {
+    init(viewModel: FilmPickerViewModel = FilmPickerViewModel()) {
         self.viewModel = viewModel
-        self.coordinator = coordinator
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -127,18 +121,14 @@ final class FilmPickerViewController: UIViewController {
     }
 
     private func finish(with selection: FilmSelection) {
-        onPick?(selection)
+        onSelect?(selection)
         close()
     }
 
     private func close() {
         searchController.searchBar.resignFirstResponder()
-        if let coordinator = coordinator {
-            coordinator.dismiss()
-        } else {
-            let presenter = presentingViewController ?? self
-            presenter.dismiss(animated: true)
-        }
+        let presenter = presentingViewController ?? self
+        presenter.dismiss(animated: true)
     }
 }
 

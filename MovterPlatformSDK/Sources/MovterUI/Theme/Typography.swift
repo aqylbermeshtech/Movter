@@ -58,7 +58,7 @@ public extension UIFont {
 
     /// Supporting copy: subtitles, placeholder bodies, help text.
     static let secondaryBody       = movter(size: 15, weight: .regular)
-    /// The app's standard button text — Save Review, Mark as watched, See ticket.
+    /// The app's standard button text.
     static let button              = movter(size: 15, weight: .semibold)
     /// A label pulled forward from the copy around it without being a heading.
     static let emphasized          = movter(size: 15, weight: .semibold)
@@ -69,8 +69,6 @@ public extension UIFont {
 
     /// The second line of a row: a character name, a job, a date.
     static let caption             = movter(size: 14, weight: .regular)
-    /// A caption with weight behind it — a score beside a review.
-    static let emphasisCaption     = movter(size: 14, weight: .semibold)
     /// Genre chips and filter pills.
     static let chip                = movter(size: 14, weight: .semibold)
     /// "See all" and the other quiet ways further into a section.
@@ -91,8 +89,6 @@ public extension UIFont {
     static let fineprint           = movter(size: 12, weight: .regular)
     /// The score chip over artwork, and the release date standing in for one.
     static let badge               = movter(size: 12, weight: .semibold)
-    /// The label above a form field.
-    static let fieldLabel          = movter(size: 12, weight: .semibold)
 
     /// Type at the edge of legibility, used only where the shape carries the meaning.
     static let microLabel          = movter(size: 11, weight: .semibold)
