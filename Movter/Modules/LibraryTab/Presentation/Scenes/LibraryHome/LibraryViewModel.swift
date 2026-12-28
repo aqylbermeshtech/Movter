@@ -257,7 +257,9 @@ private extension LibraryMediaItem {
             year: item.year,
             releaseDate: item.releaseDate,
             posterPath: item.posterPath,
-            subtitle: subtitle
+            subtitle: subtitle,
+            voteAverage: item.voteAverage,
+            voteCount: item.voteCount
         )
     }
 

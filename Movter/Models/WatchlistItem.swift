@@ -17,6 +17,9 @@ struct WatchlistItem: Codable, Equatable {
     let addedAt: Date
     /// TMDB genre IDs, kept so the taste engine has a genre signal for list items.
     var genreIDs: [Int]?
+    /// Missing in files saved before the Library could sort by rating.
+    var voteAverage: Double?
+    var voteCount: Int?
 
     init(
         id: UUID = UUID(),
@@ -26,7 +29,9 @@ struct WatchlistItem: Codable, Equatable {
         releaseDate: String? = nil,
         posterPath: String? = nil,
         addedAt: Date = Date(),
-        genreIDs: [Int]? = nil
+        genreIDs: [Int]? = nil,
+        voteAverage: Double? = nil,
+        voteCount: Int? = nil
     ) {
         self.id = id
         self.tmdbID = tmdbID
@@ -36,6 +41,8 @@ struct WatchlistItem: Codable, Equatable {
         self.posterPath = posterPath
         self.addedAt = addedAt
         self.genreIDs = genreIDs
+        self.voteAverage = voteAverage
+        self.voteCount = voteCount
     }
 
     init(from media: Media) {
@@ -45,7 +52,9 @@ struct WatchlistItem: Codable, Equatable {
             year: media.year,
             releaseDate: media.releaseDateString,
             posterPath: media.posterPath,
-            genreIDs: media.genreIds
+            genreIDs: media.genreIds,
+            voteAverage: media.voteAverage,
+            voteCount: media.voteCount
         )
     }
 

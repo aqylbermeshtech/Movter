@@ -28,6 +28,45 @@ final class LibraryViewModelTests: XCTestCase {
         subscription.cancel()
     }
 
+    // MARK: - Highest Rated
+
+    func test_HighestRated_ListFolders_SortByRatingWithUnknownLast() async {
+        let items = [
+            TestFixtures.makeWatchlistItem(tmdbID: 1, voteAverage: 6.1),
+            TestFixtures.makeWatchlistItem(tmdbID: 2, voteAverage: nil),
+            TestFixtures.makeWatchlistItem(tmdbID: 3, voteAverage: 8.4)
+        ]
+        watchlistRepository.setItems(items, for: .watchlist)
+        watchlistRepository.setItems(items, for: .watched)
+        await waitForLoad { viewModel.loadLibrary() }
+
+        viewModel.sortOrder = .rating
+
+        XCTAssertEqual(viewModel.items(for: .watchlist).map(\.tmdbID), [3, 1, 2])
+        XCTAssertEqual(viewModel.items(for: .seen).map(\.tmdbID), [3, 1, 2])
+    }
+
+    func test_WatchlistItem_FromMedia_KeepsTheRating() {
+        let item = WatchlistItem(from: TestFixtures.makeMedia(voteAverage: 7.6, voteCount: 500))
+
+        XCTAssertEqual(item.voteAverage, 7.6)
+        XCTAssertEqual(item.voteCount, 500)
+    }
+
+    func test_WatchlistItem_FileWithoutARating_StillLoads() throws {
+        let json = """
+        [{"id":"6F1C2C0E-3B1B-4C53-9C5E-0B7C2B1D9A10","tmdbID":949,"title":"Heat","year":"1995",
+          "addedAt":"2026-06-01T12:00:00Z","genreIDs":[80]}]
+        """
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+
+        let items = try decoder.decode([WatchlistItem].self, from: Data(json.utf8))
+
+        XCTAssertEqual(items.map(\.tmdbID), [949])
+        XCTAssertNil(items.first?.voteAverage)
+    }
+
     // MARK: - Failed reads
 
     func test_LoadLibrary_UnreadableWatchlist_MarksItsFoldersAndKeepsTheOthers() async {

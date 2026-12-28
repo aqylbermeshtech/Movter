@@ -38,6 +38,21 @@ final class LetterboxdImportPlanTests: XCTestCase {
         XCTAssertEqual(plan.watchlist.map(\.tmdbID), [2])
     }
 
+    func test_Plan_ListItems_KeepTheRatingForSorting() {
+        var export = LetterboxdExport()
+        export.watched = [LetterboxdEntry(film: heat, date: early)]
+        let media = TestFixtures.makeMedia(id: 1, title: "Heat", voteAverage: 7.9, voteCount: 7_000)
+        let plan = LetterboxdImportPlan(
+            export: export,
+            stubs: LetterboxdStubs(export: export),
+            matches: [heat: media],
+            library: .init()
+        )
+
+        XCTAssertEqual(plan.seen.map(\.voteAverage), [7.9])
+        XCTAssertEqual(plan.seen.map(\.voteCount), [7_000])
+    }
+
     func test_Plan_WatchlistFilmThatIsSeen_StaysOffTheWatchlist() {
         var export = LetterboxdExport()
         export.watched = [LetterboxdEntry(film: heat, date: early)]
