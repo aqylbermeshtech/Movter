@@ -289,6 +289,7 @@ final class MockReviewsRepository: ReviewsRepository, @unchecked Sendable {
     private var reviews: [Review]
     var fetchError: Error?
     var saveError: Error?
+    var deleteError: Error?
     private(set) var fetchAllCallCount = 0
 
     init(reviews: [Review] = []) {
@@ -323,7 +324,10 @@ final class MockReviewsRepository: ReviewsRepository, @unchecked Sendable {
     }
 
     func deleteReview(id: UUID) async throws {
-        lock.withLock { reviews.removeAll { $0.id == id } }
+        try lock.withLock {
+            if let deleteError { throw deleteError }
+            reviews.removeAll { $0.id == id }
+        }
     }
 
     func mergeReviews(_ newReviews: [Review]) async throws {

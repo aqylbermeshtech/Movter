@@ -21,6 +21,10 @@ final class DefaultStubsRepository: StubsRepository {
         try await reviewsRepository.fetchAll()
     }
 
+    func deleteStub(id: UUID) async throws {
+        try await reviewsRepository.deleteReview(id: id)
+    }
+
     func fetchStubArtwork(for review: Review) async -> StubArtwork {
         let logoURL: URL?
         if let tmdbID = review.tmdbID {

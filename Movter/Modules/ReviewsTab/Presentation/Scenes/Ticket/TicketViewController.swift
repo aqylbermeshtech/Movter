@@ -38,7 +38,10 @@ enum TicketFonts {
 
 final class TicketViewController: UIHostingController<TicketView> {
 
-    init(review: Review) {
+    private let onDelete: () async throws -> Void
+
+    init(review: Review, onDelete: @escaping () async throws -> Void) {
+        self.onDelete = onDelete
         super.init(rootView: TicketView(review: review))
         title = "Ticket"
     }
@@ -55,10 +58,54 @@ final class TicketViewController: UIHostingController<TicketView> {
             target: self,
             action: #selector(doneTapped)
         )
+        let deleteButton = UIBarButtonItem(
+            barButtonSystemItem: .trash,
+            target: self,
+            action: #selector(deleteTapped)
+        )
+        deleteButton.accessibilityLabel = "Delete Ticket"
+        deleteButton.tintColor = .destructive
+        navigationItem.leftBarButtonItem = deleteButton
     }
 
     @objc private func doneTapped() {
         dismiss(animated: true)
+    }
+
+    @objc private func deleteTapped() {
+        let alert = UIAlertController(
+            title: "Delete Ticket?",
+            message: "This removes the ticket with your rating and review. Your Library does not change.",
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "Delete Ticket", style: .destructive) { [weak self] _ in
+            self?.deleteTicket()
+        })
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        present(alert, animated: true)
+    }
+
+    private func deleteTicket() {
+        navigationItem.leftBarButtonItem?.isEnabled = false
+        Task {
+            do {
+                try await onDelete()
+                dismiss(animated: true)
+            } catch {
+                navigationItem.leftBarButtonItem?.isEnabled = true
+                showDeleteError()
+            }
+        }
+    }
+
+    private func showDeleteError() {
+        let alert = UIAlertController(
+            title: "Couldn't Delete Ticket",
+            message: "Your ticket is still saved. Try again.",
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        present(alert, animated: true)
     }
 }
 

@@ -65,7 +65,9 @@ private struct StackedStubLayerView: View {
             x: 0,
             y: depthIndex == 0 ? 6 : 4
         )
-        .task(id: review.id) {
+        // Only the top ticket loads artwork. A ticket that moves to the top keeps its view, so
+        // its position is the trigger.
+        .task(id: depthIndex == 0) {
             guard depthIndex == 0 else { return }
             let result = await loadArtwork(review)
             posterImage = result.poster

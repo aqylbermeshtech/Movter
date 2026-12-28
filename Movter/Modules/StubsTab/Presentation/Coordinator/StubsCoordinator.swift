@@ -8,7 +8,7 @@ import UIKit
 @MainActor
 protocol StubsCoordinator: AnyObject {
     func showAllStubs()
-    func showTicketDetails(for review: Review)
+    func showTicketDetails(for review: Review, onDelete: @escaping () async throws -> Void)
     func showPickTopFavorite(onSelect: @escaping (FavoriteFilm) -> Void)
     func showMovieDetails(for film: FavoriteFilm)
 }
@@ -26,8 +26,8 @@ final class DefaultStubsCoordinator: StubsCoordinator {
         navigationController?.pushViewController(listVC, animated: true)
     }
 
-    func showTicketDetails(for review: Review) {
-        let ticketVC = TicketViewController(review: review)
+    func showTicketDetails(for review: Review, onDelete: @escaping () async throws -> Void) {
+        let ticketVC = TicketViewController(review: review, onDelete: onDelete)
         let nav = UINavigationController(rootViewController: ticketVC)
         navigationController?.present(nav, animated: true)
     }

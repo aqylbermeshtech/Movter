@@ -42,6 +42,9 @@ struct StubsListView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             LazyVStack(spacing: 18) {
+                if viewModel.hasLoaded && viewModel.reviews.isEmpty {
+                    NoStubsView()
+                }
                 ForEach(viewModel.reviews, id: \.id) { review in
                     StubListItemView(
                         review: review,
