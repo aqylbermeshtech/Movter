@@ -74,17 +74,18 @@ struct SettingsView: View {
     @ObservedObject private var settings = AppSettingsStore.shared
 
     let onRefreshLibrary: (() -> Void)?
-    let onDeleteLibrary: (() -> Void)?
+    let onDeleteLibrary: (() async throws -> Void)?
 
     @State private var isShowingProAlert = false
     @State private var isShowingLetterboxdImport = false
     @State private var isShowingDeleteConfirmation = false
+    @State private var isShowingDeleteError = false
     @State private var isShowingPrivacyPolicy = false
     @State private var didRefreshLibrary = false
 
     init(
         onRefreshLibrary: (() -> Void)? = nil,
-        onDeleteLibrary: (() -> Void)? = nil
+        onDeleteLibrary: (() async throws -> Void)? = nil
     ) {
         self.onRefreshLibrary = onRefreshLibrary
         self.onDeleteLibrary = onDeleteLibrary
@@ -145,11 +146,16 @@ struct SettingsView: View {
             }
             .alert("Delete Library?", isPresented: $isShowingDeleteConfirmation) {
                 Button("Delete Library", role: .destructive) {
-                    onDeleteLibrary?()
+                    deleteLibrary()
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text("This removes all saved items from your Watchlist, Coming Soon, Favorites, and Seen folders on this device.")
+            }
+            .alert("Couldn't Delete Library", isPresented: $isShowingDeleteError) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Some films are still saved on this device. Try again.")
             }
             .sheet(isPresented: $isShowingLetterboxdImport) {
                 LetterboxdImportViewFactory.makeImport(accent: accent) {
@@ -567,6 +573,16 @@ struct SettingsView: View {
     }
 
     // MARK: - Helpers
+
+    private func deleteLibrary() {
+        Task {
+            do {
+                try await onDeleteLibrary?()
+            } catch {
+                isShowingDeleteError = true
+            }
+        }
+    }
 
     private func settingsLeadingIcon(_ name: String) -> some View {
         Image(systemName: name)

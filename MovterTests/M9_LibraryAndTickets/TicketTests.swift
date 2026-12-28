@@ -81,6 +81,38 @@ final class TicketTests: XCTestCase {
         XCTAssertEqual(screen.navigationItem.leftBarButtonItem?.accessibilityLabel, "Delete Ticket")
     }
 
+    // MARK: - Failed reads
+
+    func test_StubsList_UnreadableFile_ShowsAFailureInsteadOfAnEmptyList() async {
+        reviewsRepository.fetchError = MockRepositoryError.forcedFailure
+        let viewModel = makeListViewModel()
+
+        viewModel.loadStubs()
+
+        await wait(for: viewModel.$didFailToLoad) { $0 }
+    }
+
+    func test_StubsDeck_UnreadableFile_ShowsAFailureUntilARetryWorks() async {
+        let review = TestFixtures.makeReview()
+        reviewsRepository.setReviews([review])
+        reviewsRepository.fetchError = MockRepositoryError.forcedFailure
+        let favorites = MockTopFavoritesRepository()
+        let viewModel = StubsDeckViewModel(
+            fetchStubsUseCase: DefaultFetchStubsUseCase(repository: stubsRepository),
+            fetchArtworkUseCase: DefaultFetchStubArtworkUseCase(repository: stubsRepository),
+            fetchTopFavoritesUseCase: DefaultFetchTopFavoritesUseCase(repository: favorites),
+            updateTopFavoritesUseCase: DefaultUpdateTopFavoritesUseCase(repository: favorites)
+        )
+        viewModel.loadStubs()
+        await wait(for: viewModel.$didFailToLoad) { $0 }
+
+        reviewsRepository.fetchError = nil
+        viewModel.loadStubs()
+
+        await wait(for: viewModel.$didFailToLoad) { !$0 }
+        XCTAssertEqual(viewModel.reviews, [review])
+    }
+
     // MARK: - Film picker
 
     /// The picker offered to add a typed title by hand, and then closed without adding it.

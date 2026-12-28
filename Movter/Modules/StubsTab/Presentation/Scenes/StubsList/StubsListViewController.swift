@@ -42,7 +42,9 @@ struct StubsListView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             LazyVStack(spacing: 18) {
-                if viewModel.hasLoaded && viewModel.reviews.isEmpty {
+                if viewModel.didFailToLoad {
+                    LoadFailureView(title: "Couldn't Load Your Tickets") { viewModel.loadStubs() }
+                } else if viewModel.hasLoaded && viewModel.reviews.isEmpty {
                     NoStubsView()
                 }
                 ForEach(viewModel.reviews, id: \.id) { review in

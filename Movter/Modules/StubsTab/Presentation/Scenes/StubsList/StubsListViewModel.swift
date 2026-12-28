@@ -10,6 +10,7 @@ import UIKit
 final class StubsListViewModel: ObservableObject {
     @Published private(set) var reviews: [Review] = []
     @Published private(set) var hasLoaded = false
+    @Published private(set) var didFailToLoad = false
 
     private let fetchStubsUseCase: FetchStubsUseCase
     private let fetchArtworkUseCase: FetchStubArtworkUseCase
@@ -32,8 +33,10 @@ final class StubsListViewModel: ObservableObject {
         Task {
             do {
                 reviews = try await fetchStubsUseCase.execute()
+                didFailToLoad = false
             } catch {
                 reviews = []
+                didFailToLoad = true
             }
             hasLoaded = true
         }

@@ -114,7 +114,7 @@ struct LibraryView: View {
                     viewModel.loadLibrary()
                 },
                 onDeleteLibrary: {
-                    viewModel.clearLibrary()
+                    try await viewModel.clearLibrary()
                 }
             )
         }
@@ -125,7 +125,9 @@ struct LibraryView: View {
         let items = viewModel.items(for: folder)
         ScrollView(showsIndicators: false) {
             Group {
-                if items.isEmpty {
+                if viewModel.failedFolders.contains(folder) {
+                    LoadFailureView(title: "Couldn't Load \(folder.title)") { viewModel.loadLibrary() }
+                } else if items.isEmpty {
                     LibraryEmptyFolderSpace()
                 } else if viewModel.layoutMode == .grid {
                     LazyVGrid(columns: columns, spacing: 18) {

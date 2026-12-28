@@ -194,6 +194,13 @@ private final class StubWatchlistRepository: WatchlistRepository {
         }
     }
 
+    func deleteAll(from list: WatchlistPresentationType) async throws {
+        switch list {
+        case .watchlist: watchlist = []
+        case .watched: watched = []
+        }
+    }
+
     func merge(
         _ items: [WatchlistItem],
         into list: WatchlistPresentationType,

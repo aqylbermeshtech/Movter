@@ -12,6 +12,8 @@ protocol WatchlistRepository {
     func fetchAll(list: WatchlistPresentationType) async throws -> [WatchlistItem]
     func save(_ item: WatchlistItem, to list: WatchlistPresentationType) async throws
     func delete(id: UUID, from list: WatchlistPresentationType) async throws
+    /// Empties the list in one write, also when its file cannot be read.
+    func deleteAll(from list: WatchlistPresentationType) async throws
     /// Adds the items whose film is not in `list` yet, and removes `mediaIDs`, in one write.
     /// Items already in the list stay as they are.
     func merge(_ items: [WatchlistItem], into list: WatchlistPresentationType, removing mediaIDs: Set<Int>) async throws

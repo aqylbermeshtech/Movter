@@ -44,7 +44,9 @@ struct StubsDeckView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 28) {
-                if viewModel.hasLoaded && viewModel.reviews.isEmpty {
+                if viewModel.didFailToLoad {
+                    LoadFailureView(title: "Couldn't Load Your Tickets") { viewModel.loadStubs() }
+                } else if viewModel.hasLoaded && viewModel.reviews.isEmpty {
                     NoStubsView()
                 } else if !viewModel.stackedReviews.isEmpty {
                     VStack(spacing: 16) {
