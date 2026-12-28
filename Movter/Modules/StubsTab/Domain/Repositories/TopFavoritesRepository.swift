@@ -9,7 +9,7 @@ import Foundation
 
 protocol TopFavoritesRepository {
     func fetchTopFavorites() async -> [FavoriteFilm]
-    func saveTopFavorites(_ films: [FavoriteFilm]) async
+    func saveTopFavorites(_ films: [FavoriteFilm]) async throws
     /// Atomic read-modify-write. Returns the list that was stored.
     func mutateTopFavorites(_ transform: @escaping (inout [FavoriteFilm]) -> Void) async -> [FavoriteFilm]
 }
@@ -20,7 +20,11 @@ extension TopFavoritesRepository {
     func mutateTopFavorites(_ transform: @escaping (inout [FavoriteFilm]) -> Void) async -> [FavoriteFilm] {
         var films = await fetchTopFavorites()
         transform(&films)
-        await saveTopFavorites(films)
-        return films
+        do {
+            try await saveTopFavorites(films)
+            return films
+        } catch {
+            return await fetchTopFavorites()
+        }
     }
 }

@@ -10,7 +10,7 @@ import MovterStorage
 
 protocol TopFavoritesLocalDataSource {
     func load() -> [FavoriteFilm]
-    func save(_ films: [FavoriteFilm])
+    func save(_ films: [FavoriteFilm]) throws
     /// Atomic read-modify-write; returns the list that was stored.
     func mutate(_ transform: (inout [FavoriteFilm]) -> Void) -> [FavoriteFilm]
 }
@@ -19,8 +19,12 @@ extension TopFavoritesLocalDataSource {
     func mutate(_ transform: (inout [FavoriteFilm]) -> Void) -> [FavoriteFilm] {
         var films = load()
         transform(&films)
-        save(films)
-        return films
+        do {
+            try save(films)
+            return films
+        } catch {
+            return load()
+        }
     }
 }
 
@@ -37,8 +41,8 @@ final class JSONTopFavoritesLocalDataSource: TopFavoritesLocalDataSource {
         (try? store.loadArray(prefix: Self.filePrefix)) ?? []
     }
 
-    func save(_ films: [FavoriteFilm]) {
-        try? store.saveArray(films, prefix: Self.filePrefix)
+    func save(_ films: [FavoriteFilm]) throws {
+        try store.saveArray(films, prefix: Self.filePrefix)
     }
 
     func mutate(_ transform: (inout [FavoriteFilm]) -> Void) -> [FavoriteFilm] {

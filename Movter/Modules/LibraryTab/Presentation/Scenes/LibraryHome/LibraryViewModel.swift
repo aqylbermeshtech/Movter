@@ -145,10 +145,13 @@ final class LibraryViewModel: ObservableObject {
     @Published var layoutMode: LibraryLayoutMode = .grid
     @Published var sortOrder: LibrarySortOrder = .recentlyAdded
     @Published private(set) var itemsByFolder: [LibraryFolder: [LibraryMediaItem]] = [:]
+    /// Folders whose file could not be read. They must not look empty.
+    @Published private(set) var failedFolders: Set<LibraryFolder> = []
 
     private let watchlistRepository: WatchlistRepository
     private let favoritesRepository: TopFavoritesRepository
     private weak var coordinator: LibraryCoordinator?
+    private var loadTask: Task<Void, Never>?
 
     init(
         watchlistRepository: WatchlistRepository = DefaultWatchlistRepository(),
@@ -211,84 +214,66 @@ final class LibraryViewModel: ObservableObject {
     }
 
     func loadLibrary() {
-        Task {
-            let watchlist = (try? await watchlistRepository.fetchAll(list: .watchlist)) ?? []
-            let watched = (try? await watchlistRepository.fetchAll(list: .watched)) ?? []
+        loadTask?.cancel()
+        loadTask = Task {
+            let watchlist = try? await watchlistRepository.fetchAll(list: .watchlist)
+            let watched = try? await watchlistRepository.fetchAll(list: .watched)
             let favorites = await favoritesRepository.fetchTopFavorites()
+            guard !Task.isCancelled else { return }
 
-            let watchlistMapped = watchlist
-                .filter { !$0.isUnreleased }
-                .map {
-                    LibraryMediaItem(
-                        id: "watchlist-\($0.id.uuidString)",
-                        tmdbID: $0.tmdbID,
-                        title: $0.title,
-                        year: $0.year,
-                        releaseDate: $0.releaseDate,
-                        posterPath: $0.posterPath,
-                        subtitle: $0.year
-                    )
-                }
-
-            let comingSoonMapped = watchlist
-                .filter(\.isUnreleased)
-                .map {
-                    LibraryMediaItem(
-                        id: "coming-soon-\($0.id.uuidString)",
-                        tmdbID: $0.tmdbID,
-                        title: $0.title,
-                        year: $0.year,
-                        releaseDate: $0.releaseDate,
-                        posterPath: $0.posterPath,
-                        subtitle: $0.releaseDate ?? $0.year
-                    )
-                }
-
-            let seenMapped = watched.map {
-                LibraryMediaItem(
-                    id: "seen-\($0.id.uuidString)",
-                    tmdbID: $0.tmdbID,
-                    title: $0.title,
-                    year: $0.year,
-                    releaseDate: $0.releaseDate,
-                    posterPath: $0.posterPath,
-                    subtitle: $0.year
-                )
-            }
-
-            let favoritesMapped = favorites.map {
-                LibraryMediaItem(
-                    id: "fav-\($0.id)",
-                    tmdbID: $0.id,
-                    title: $0.title,
-                    year: $0.year,
-                    releaseDate: $0.releaseDate,
-                    posterPath: $0.posterPath,
-                    subtitle: $0.year,
-                    voteAverage: $0.voteAverage,
-                    voteCount: $0.voteCount
-                )
-            }
-
-            itemsByFolder[.watchlist] = watchlistMapped
-            itemsByFolder[.comingSoon] = comingSoonMapped
-            itemsByFolder[.favorites] = favoritesMapped
-            itemsByFolder[.seen] = seenMapped
+            itemsByFolder = [
+                .watchlist: (watchlist ?? []).filter { !$0.isUnreleased }.map {
+                    LibraryMediaItem($0, idPrefix: "watchlist", subtitle: $0.year)
+                },
+                .comingSoon: (watchlist ?? []).filter(\.isUnreleased).map {
+                    LibraryMediaItem($0, idPrefix: "coming-soon", subtitle: $0.releaseDate ?? $0.year)
+                },
+                .seen: (watched ?? []).map {
+                    LibraryMediaItem($0, idPrefix: "seen", subtitle: $0.year)
+                },
+                .favorites: favorites.map(LibraryMediaItem.init(favorite:))
+            ]
+            failedFolders = Set(
+                (watchlist == nil ? [.watchlist, .comingSoon] : []) + (watched == nil ? [.seen] : [])
+            )
         }
     }
 
-    func clearLibrary() {
-        Task {
-            let watchlist = (try? await watchlistRepository.fetchAll(list: .watchlist)) ?? []
-            for item in watchlist {
-                try? await watchlistRepository.delete(id: item.id, from: .watchlist)
-            }
-            let watched = (try? await watchlistRepository.fetchAll(list: .watched)) ?? []
-            for item in watched {
-                try? await watchlistRepository.delete(id: item.id, from: .watched)
-            }
-            await favoritesRepository.saveTopFavorites([])
-            loadLibrary()
-        }
+    /// Reloads also after a failure, because some of the lists can be empty already.
+    func clearLibrary() async throws {
+        defer { loadLibrary() }
+        try await watchlistRepository.deleteAll(from: .watchlist)
+        try await watchlistRepository.deleteAll(from: .watched)
+        try await favoritesRepository.saveTopFavorites([])
+    }
+}
+
+private extension LibraryMediaItem {
+    init(_ item: WatchlistItem, idPrefix: String, subtitle: String?) {
+        self.init(
+            id: "\(idPrefix)-\(item.id.uuidString)",
+            tmdbID: item.tmdbID,
+            title: item.title,
+            year: item.year,
+            releaseDate: item.releaseDate,
+            posterPath: item.posterPath,
+            subtitle: subtitle,
+            voteAverage: item.voteAverage,
+            voteCount: item.voteCount
+        )
+    }
+
+    init(favorite: FavoriteFilm) {
+        self.init(
+            id: "fav-\(favorite.id)",
+            tmdbID: favorite.id,
+            title: favorite.title,
+            year: favorite.year,
+            releaseDate: favorite.releaseDate,
+            posterPath: favorite.posterPath,
+            subtitle: favorite.year,
+            voteAverage: favorite.voteAverage,
+            voteCount: favorite.voteCount
+        )
     }
 }

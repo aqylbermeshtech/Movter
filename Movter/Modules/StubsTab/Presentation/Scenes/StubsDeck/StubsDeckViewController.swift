@@ -44,13 +44,10 @@ struct StubsDeckView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 28) {
-                if viewModel.hasLoaded && viewModel.reviews.isEmpty {
-                    ContentUnavailableView(
-                        "No Stubs Yet",
-                        systemImage: "ticket",
-                        description: Text("Import your Letterboxd ratings in Settings to collect ticket stubs.")
-                    )
-                    .padding(.top, 24)
+                if viewModel.didFailToLoad {
+                    LoadFailureView(title: "Couldn't Load Your Tickets") { viewModel.loadStubs() }
+                } else if viewModel.hasLoaded && viewModel.reviews.isEmpty {
+                    NoStubsView()
                 } else if !viewModel.stackedReviews.isEmpty {
                     VStack(spacing: 16) {
                         StackedStubsDeckView(

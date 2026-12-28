@@ -36,6 +36,7 @@ enum StubsViewFactory {
         let viewModel = StubsListViewModel(
             fetchStubsUseCase: fetchStubsUseCase,
             fetchArtworkUseCase: fetchArtworkUseCase,
+            deleteStubUseCase: DefaultDeleteStubUseCase(repository: repository),
             coordinator: coordinator
         )
         return StubsListViewController(viewModel: viewModel, coordinator: coordinator)

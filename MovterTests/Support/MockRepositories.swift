@@ -234,6 +234,16 @@ final class MockWatchlistRepository: WatchlistRepository, @unchecked Sendable {
         }
     }
 
+    func deleteAll(from list: WatchlistPresentationType) async throws {
+        try lock.withLock {
+            if let mutationError { throw mutationError }
+            switch list {
+            case .watchlist: watchlist = []
+            case .watched: watched = []
+            }
+        }
+    }
+
     func merge(
         _ items: [WatchlistItem],
         into list: WatchlistPresentationType,
@@ -289,6 +299,7 @@ final class MockReviewsRepository: ReviewsRepository, @unchecked Sendable {
     private var reviews: [Review]
     var fetchError: Error?
     var saveError: Error?
+    var deleteError: Error?
     private(set) var fetchAllCallCount = 0
 
     init(reviews: [Review] = []) {
@@ -323,7 +334,10 @@ final class MockReviewsRepository: ReviewsRepository, @unchecked Sendable {
     }
 
     func deleteReview(id: UUID) async throws {
-        lock.withLock { reviews.removeAll { $0.id == id } }
+        try lock.withLock {
+            if let deleteError { throw deleteError }
+            reviews.removeAll { $0.id == id }
+        }
     }
 
     func mergeReviews(_ newReviews: [Review]) async throws {
@@ -341,6 +355,7 @@ final class MockTopFavoritesRepository: TopFavoritesRepository, @unchecked Senda
     private let lock = NSLock()
     private var favorites: [FavoriteFilm]
     private(set) var fetchCallCount = 0
+    var saveError: Error?
 
     init(favorites: [FavoriteFilm] = []) {
         self.favorites = favorites
@@ -357,8 +372,11 @@ final class MockTopFavoritesRepository: TopFavoritesRepository, @unchecked Senda
         }
     }
 
-    func saveTopFavorites(_ films: [FavoriteFilm]) async {
-        lock.withLock { favorites = films }
+    func saveTopFavorites(_ films: [FavoriteFilm]) async throws {
+        try lock.withLock {
+            if let saveError { throw saveError }
+            favorites = films
+        }
     }
 }
 

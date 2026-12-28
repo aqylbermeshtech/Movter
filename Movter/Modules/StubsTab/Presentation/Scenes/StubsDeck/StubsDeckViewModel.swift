@@ -13,6 +13,7 @@ final class StubsDeckViewModel: ObservableObject {
     @Published private(set) var reviews: [Review] = []
     @Published private(set) var topFavorites: [FavoriteFilm] = []
     @Published private(set) var hasLoaded = false
+    @Published private(set) var didFailToLoad = false
 
     private let fetchStubsUseCase: FetchStubsUseCase
     private let fetchArtworkUseCase: FetchStubArtworkUseCase
@@ -43,8 +44,10 @@ final class StubsDeckViewModel: ObservableObject {
             async let loadedFavorites = fetchTopFavoritesUseCase.execute()
             do {
                 reviews = try await fetchStubsUseCase.execute()
+                didFailToLoad = false
             } catch {
                 reviews = []
+                didFailToLoad = true
             }
             topFavorites = await loadedFavorites
             hasLoaded = true

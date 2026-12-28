@@ -303,7 +303,7 @@ final class Task2ExclusionAndReconciliationTests: UserDefaultsTestCase {
 
         try await harness.watchlistRepo.save(TestFixtures.makeWatchlistItem(tmdbID: 2), to: .watched)
         try await harness.reviewsRepo.saveReview(TestFixtures.makeReview(tmdbID: 3))
-        await harness.favoritesRepo.saveTopFavorites([TestFixtures.makeFavoriteFilm(id: 4)])
+        try await harness.favoritesRepo.saveTopFavorites([TestFixtures.makeFavoriteFilm(id: 4)])
 
         await harness.vm.performQueueReconciliation()
 

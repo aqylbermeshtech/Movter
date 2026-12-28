@@ -69,7 +69,9 @@ extension LetterboxdImportPlan {
                 releaseDate: media.releaseDateString,
                 posterPath: media.posterPath,
                 addedAt: entry.date,
-                genreIDs: media.genreIds
+                genreIDs: media.genreIds,
+                voteAverage: media.voteAverage,
+                voteCount: media.voteCount
             )
         }
     }

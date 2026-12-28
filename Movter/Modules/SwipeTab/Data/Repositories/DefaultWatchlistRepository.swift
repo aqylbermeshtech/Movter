@@ -42,6 +42,13 @@ final class DefaultWatchlistRepository: WatchlistRepository {
         }
     }
 
+    func deleteAll(from list: WatchlistPresentationType) async throws {
+        try await perform {
+            // A mutate would have to decode the file first, and fail on a damaged one.
+            try self.localDataSource.saveItems([], listName: list.storageName)
+        }
+    }
+
     func merge(
         _ items: [WatchlistItem],
         into list: WatchlistPresentationType,

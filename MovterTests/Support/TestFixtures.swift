@@ -62,7 +62,8 @@ enum TestFixtures {
         year: String? = "2024",
         releaseDate: String? = "2024-03-15",
         posterPath: String? = "/poster.jpg",
-        addedAt: Date = makeDate(year: 2026, month: 6, day: 1)
+        addedAt: Date = makeDate(year: 2026, month: 6, day: 1),
+        voteAverage: Double? = nil
     ) -> WatchlistItem {
         WatchlistItem(
             id: id,
@@ -71,7 +72,8 @@ enum TestFixtures {
             year: year,
             releaseDate: releaseDate,
             posterPath: posterPath,
-            addedAt: addedAt
+            addedAt: addedAt,
+            voteAverage: voteAverage
         )
     }
 

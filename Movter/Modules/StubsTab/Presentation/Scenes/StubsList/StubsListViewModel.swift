@@ -10,18 +10,22 @@ import UIKit
 final class StubsListViewModel: ObservableObject {
     @Published private(set) var reviews: [Review] = []
     @Published private(set) var hasLoaded = false
+    @Published private(set) var didFailToLoad = false
 
     private let fetchStubsUseCase: FetchStubsUseCase
     private let fetchArtworkUseCase: FetchStubArtworkUseCase
+    private let deleteStubUseCase: DeleteStubUseCase
     private weak var coordinator: StubsCoordinator?
 
     init(
         fetchStubsUseCase: FetchStubsUseCase = DefaultFetchStubsUseCase(),
         fetchArtworkUseCase: FetchStubArtworkUseCase = DefaultFetchStubArtworkUseCase(),
+        deleteStubUseCase: DeleteStubUseCase = DefaultDeleteStubUseCase(),
         coordinator: StubsCoordinator? = nil
     ) {
         self.fetchStubsUseCase = fetchStubsUseCase
         self.fetchArtworkUseCase = fetchArtworkUseCase
+        self.deleteStubUseCase = deleteStubUseCase
         self.coordinator = coordinator
     }
 
@@ -29,8 +33,10 @@ final class StubsListViewModel: ObservableObject {
         Task {
             do {
                 reviews = try await fetchStubsUseCase.execute()
+                didFailToLoad = false
             } catch {
                 reviews = []
+                didFailToLoad = true
             }
             hasLoaded = true
         }
@@ -44,7 +50,16 @@ final class StubsListViewModel: ObservableObject {
     }
 
     func didSelectStub(_ review: Review) {
-        coordinator?.showTicketDetails(for: review)
+        // Only the open ticket screen keeps this closure, so a strong `self` makes no cycle.
+        coordinator?.showTicketDetails(for: review) { [self] in
+            try await deleteStub(id: review.id)
+        }
+    }
+
+    /// The ticket is a sheet over the list, so the list does not appear again and must reload here.
+    private func deleteStub(id: UUID) async throws {
+        try await deleteStubUseCase.execute(id: id)
+        loadStubs()
     }
 
     private func loadImage(from url: URL?) async -> UIImage? {
