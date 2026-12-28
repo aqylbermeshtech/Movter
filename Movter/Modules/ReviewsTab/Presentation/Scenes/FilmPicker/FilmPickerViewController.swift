@@ -9,7 +9,7 @@ import UIKit
 
 final class FilmPickerViewController: UIViewController {
 
-    var onSelect: ((FilmSelection) -> Void)?
+    var onSelect: ((Media) -> Void)?
 
     private let searchController = UISearchController(searchResultsController: nil)
     private let tableView = UITableView(frame: .zero, style: .plain)
@@ -120,8 +120,8 @@ final class FilmPickerViewController: UIViewController {
         close()
     }
 
-    private func finish(with selection: FilmSelection) {
-        onSelect?(selection)
+    private func finish(with media: Media) {
+        onSelect?(media)
         close()
     }
 
@@ -144,28 +144,11 @@ extension FilmPickerViewController: UISearchResultsUpdating {
 
 extension FilmPickerViewController: UITableViewDataSource, UITableViewDelegate {
 
-    func numberOfSections(in tableView: UITableView) -> Int { 2 }
-
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        section == 0 ? viewModel.results.count : (viewModel.showsManualRow ? 1 : 0)
-    }
-
-    func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        indexPath.section == 0 ? 96 : 60
+        viewModel.results.count
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        if indexPath.section == 1 {
-            let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
-            cell.backgroundColor = .clear
-            cell.textLabel?.text = viewModel.manualRowTitle
-            cell.textLabel?.font = .emphasized
-            cell.textLabel?.textColor = .accent
-            cell.textLabel?.numberOfLines = 0
-            cell.selectionStyle = .default
-            return cell
-        }
-
         let cell = tableView.dequeueReusableCell(
             withIdentifier: FilmResultCell.identifier,
             for: indexPath
@@ -178,11 +161,8 @@ extension FilmPickerViewController: UITableViewDataSource, UITableViewDelegate {
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
-        if indexPath.section == 1 {
-            finish(with: viewModel.manualSelection)
-        } else if let media = viewModel.result(at: indexPath.row) {
-            finish(with: .catalogue(media))
-        }
+        guard let media = viewModel.result(at: indexPath.row) else { return }
+        finish(with: media)
     }
 }
 

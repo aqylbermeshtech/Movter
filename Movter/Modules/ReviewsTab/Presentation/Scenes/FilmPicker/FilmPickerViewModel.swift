@@ -105,12 +105,6 @@ final class FilmPickerViewModel {
         return nil
     }
 
-    var showsManualRow: Bool { !query.isEmpty }
-
-    var manualRowTitle: String { "Add “\(query)” manually" }
-
-    var manualSelection: FilmSelection { .manual(title: query) }
-
     func result(at index: Int) -> Media? {
         results[safe: index]
     }

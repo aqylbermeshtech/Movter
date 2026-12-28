@@ -12,7 +12,7 @@ enum ReviewsViewFactory {
 
     static func makeFilmPicker(
         searchRepository: FilmSearchRepository = DefaultFilmSearchRepository(),
-        onSelect: @escaping (FilmSelection) -> Void
+        onSelect: @escaping (Media) -> Void
     ) -> UIViewController {
         let searchUseCase = DefaultSearchFilmsForReviewUseCase(repository: searchRepository)
         let viewModel = FilmPickerViewModel(searchFilmsUseCase: searchUseCase)

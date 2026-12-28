@@ -33,14 +33,10 @@ final class DefaultStubsCoordinator: StubsCoordinator {
     }
 
     func showPickTopFavorite(onSelect: @escaping (FavoriteFilm) -> Void) {
-        var presentedNav: UINavigationController?
-        let pickerVC = ReviewsViewFactory.makeFilmPicker { selection in
-            presentedNav?.dismiss(animated: true)
-            guard case let .catalogue(media) = selection else { return }
+        let pickerVC = ReviewsViewFactory.makeFilmPicker { media in
             onSelect(FavoriteFilm(media: media))
         }
         let nav = UINavigationController(rootViewController: pickerVC)
-        presentedNav = nav
         navigationController?.present(nav, animated: true)
     }
 
