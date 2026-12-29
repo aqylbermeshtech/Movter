@@ -1,6 +1,6 @@
 ---
 name: simulator-tester
-description: Runs Movter in the iOS Simulator, walks through its screens, screenshots UI bugs, and writes a report to agents/audit/. Use before a PR that changes UI, or when asked to test the app. Reports bugs and never fixes them.
+description: Runs Movter in the iOS Simulator, walks through its screens, screenshots UI bugs, and writes a report to agents/audit/. Use when the user asks to test the app, or when a change affects navigation. Reports bugs and never fixes them.
 model: sonnet
 disallowedTools: Edit, NotebookEdit
 ---

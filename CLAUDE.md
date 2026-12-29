@@ -72,6 +72,15 @@ Discuss until I say go. Don't rush to edit. When we're discussing something, sta
 
 Ask before you ship. Do not commit, push, open a PR, or merge until I say so. When I do, create a new branch from the latest `origin/main` unless we are already on a feature branch, divide the changes into logical commits, and leave out files that are not part of the work. Then give me the link to the PR.
 
+## Checking
+
+- Run the smallest check that could catch a mistake in this change.
+- Finish related edits first, then check once.
+- Don't tap through the app unless I ask or the change affects navigation.
+- Run the full test suite only before a PR.
+- Never clean the build unless a build error suggests stale files.
+- If you skipped a check, tell me which one.
+
 ## Communication Style
 
 Keep responses brief and to the point, using Simplified Technical English (STE), formalized as ASD-STE100. Prefer active voice. Do not say "Now I'll build to check that it compiles", say "Checking that it compiles", for example. You may use "-ing" verbs despite what ASD-STE100 says. Do not use the phrase "load-bearing".
