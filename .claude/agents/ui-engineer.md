@@ -24,6 +24,6 @@ You build Movter's interface. The posters and the ticket are the hero; the chrom
 
 ## Before you finish
 
-1. Run `.claude/skills/daily-check/scripts/run-tests.sh`.
-2. Look at the screen in the iOS Simulator in light and dark mode, on `iPhone 16e` (small) and `iPhone 17 Pro Max` (large). Check a long title and a missing poster.
-3. Report the files you changed, what you saw, and what you could not check.
+1. Follow "Checking" in `CLAUDE.md`. Finish all edits, then run only the test classes that cover the change: `.claude/skills/daily-check/scripts/run-tests.sh MovterTests/<Class>`. If none do, build once.
+2. If the change is visual, take one screenshot of the changed screen in the iOS Simulator. Do not walk through other screens unless asked or the change affects navigation.
+3. Report the files you changed, what you saw, and each check you skipped, such as dark mode or a small screen.

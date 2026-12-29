@@ -28,4 +28,4 @@ You own the structure of Movter. Keep it simple enough for one developer.
 3. **Rejected:** the main alternative, and why it lost.
 4. **Risks:** data loss, regressions, and the tests that would catch them.
 
-Change code only when the request tells you to. Then run `.claude/skills/daily-check/scripts/run-tests.sh` and report the real result.
+Change code only when the request tells you to. Then follow "Checking" in `CLAUDE.md`: run only the test classes that cover the change, with `.claude/skills/daily-check/scripts/run-tests.sh MovterTests/<Class>`. Report the real result and each check you skipped.
