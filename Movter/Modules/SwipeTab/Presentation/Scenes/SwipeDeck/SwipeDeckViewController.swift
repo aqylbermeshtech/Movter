@@ -223,6 +223,10 @@ final class SwipeDeckViewController: UIViewController {
     // MARK: - Stack management
 
     func syncCardsFromQueue() {
+        // A swipe is recorded when its exit animation ends. Rebuilding the stack before that
+        // would drop the card and lose the swipe; `frontCardDidSwipe` syncs again afterwards.
+        guard cardViews.first?.hasCommitted != true else { return }
+
         if cardViews.isEmpty && viewModel.isLoading && !viewModel.isSessionComplete {
             loadingIndicator.startAnimating()
         } else {
@@ -327,6 +331,12 @@ final class SwipeDeckViewController: UIViewController {
         guard !cardViews.isEmpty else { return }
         let swiped = cardViews.removeFirst()
         swiped.removeFromSuperview()
+        // The queue can drop this film during the exit animation. Consuming the front card
+        // then would record the swipe against the next film.
+        guard viewModel.queue.first?.id == swiped.media.id else {
+            syncCardsFromQueue()
+            return
+        }
         viewModel.consumeFrontCard(direction: direction)
     }
 
