@@ -56,6 +56,12 @@ Subagents in `.claude/agents/`:
 
 The `daily-check` skill runs the rule scan, the tests, and a manual audit.
 
+Third-party skills in `.claude/skills/` (sources in `THIRD_PARTY.md`). When one disagrees with this file or `agents/`, the project rules win.
+
+- `uikit-expert` — UIKit facts for iOS 18–27; on trial, loads by itself
+- `/uikit-accessibility-auditor` — manual; for accessibility work
+- `/appstore-review` — manual; once before a submission
+
 ## Working Agreement
 
 Treat all work as a queue of todo. When I propose tweaks or changes or corrections, append it to the queue, do not break the queue to suddenly prioritize my correction. Only stop when 100% of your queue is truly clear.
