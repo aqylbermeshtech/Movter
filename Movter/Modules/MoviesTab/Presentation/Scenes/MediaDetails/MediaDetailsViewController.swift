@@ -10,7 +10,7 @@ import UIKit
 @MainActor
 final class MediaDetailsViewController: UIViewController {
 
-    private let viewModel: MediaDetailsViewModel
+    let viewModel: MediaDetailsViewModel
     private let scrollView = UIScrollView()
     private var isBarCollapsed = false
 

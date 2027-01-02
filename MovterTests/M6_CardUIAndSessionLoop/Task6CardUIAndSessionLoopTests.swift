@@ -685,6 +685,54 @@ final class Task6CardUIAndSessionLoopTests: UserDefaultsTestCase {
         }
     }
 
+    func test_SwipeDeckVC_QueueChangeDuringExitAnimation_StillRecordsTheSwipe() async throws {
+        let items = TestFixtures.makeMediaList(count: 3, startingID: 1)
+        let harness = await MainActor.run {
+            let h = makeHarness(popularItems: items, isLastPage: true)
+            h.vc.loadViewIfNeeded()
+            h.vc.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            h.vc.view.layoutIfNeeded()
+            return h
+        }
+        try await waitUntil { harness.vc.cardViews.map(\.media.id) == [1, 2, 3] }
+
+        await MainActor.run {
+            harness.vc.cardViews[0].performSwipe(direction: .like)
+            harness.vc.syncCardsFromQueue()
+        }
+
+        try await waitUntil { harness.vc.cardViews.map(\.media.id) == [2, 3] }
+        await MainActor.run {
+            XCTAssertEqual(harness.vm.sessionSwipeCount, 1)
+            XCTAssertEqual(harness.vm.lastSwipedCard?.media.id, 1)
+            XCTAssertEqual(harness.vm.lastSwipedCard?.direction, .like)
+        }
+    }
+
+    func test_SwipeDeckVC_SwipedFilmAlreadyRemovedFromQueue_DoesNotConsumeTheNextFilm() async throws {
+        let items = TestFixtures.makeMediaList(count: 3, startingID: 1)
+        let harness = await MainActor.run {
+            let h = makeHarness(popularItems: items, isLastPage: true)
+            h.vc.loadViewIfNeeded()
+            h.vc.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            h.vc.view.layoutIfNeeded()
+            return h
+        }
+        try await waitUntil { harness.vc.cardViews.map(\.media.id) == [1, 2, 3] }
+
+        // Keep card 1 on screen while the queue drops its film, as a reconcile does mid-exit.
+        await MainActor.run { harness.vm.onQueueChange = nil }
+        try await harness.watchlistRepo.save(TestFixtures.makeWatchlistItem(tmdbID: 1), to: .watched)
+        await harness.vm.performQueueReconciliation()
+        await MainActor.run { harness.vc.cardViews[0].performSwipe(direction: .pass) }
+
+        try await waitUntil { harness.vc.cardViews.map(\.media.id) == [2, 3] }
+        await MainActor.run {
+            XCTAssertEqual(harness.vm.queue.map(\.id), [2, 3])
+            XCTAssertEqual(harness.vm.sessionSwipeCount, 0)
+        }
+    }
+
     func test_SwipeDeckVC_ShowsEmptyStateCardAfterThreeConsecutiveEmptyPages() async throws {
         let emptyPage = MediaPage(items: [], isLastPage: false)
         let harness = await MainActor.run {

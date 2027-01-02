@@ -20,7 +20,8 @@ final class DefaultSwipeCoordinator: SwipeCoordinator {
     weak var navigationController: UINavigationController?
     weak var viewController: UIViewController?
 
-    private let posterTransition = PosterTransitionController()
+    /// Held here because the details screens keep only a weak reference to it.
+    private let moviesCoordinator = DefaultMoviesCoordinator()
 
     private var activeNavController: UINavigationController? {
         navigationController ?? viewController?.navigationController
@@ -44,8 +45,8 @@ final class DefaultSwipeCoordinator: SwipeCoordinator {
     }
 
     func showMovieDetails(media: Media, from source: UIViewController & PosterTransitionSource) {
-        let detailVC = MediaDetailsViewController(viewModel: MediaDetailsViewModel(media: media))
-        posterTransition.push(detailVC, for: media, from: source)
+        moviesCoordinator.navigationController = activeNavController
+        moviesCoordinator.showMovieDetails(media: media, from: source)
     }
 
     func dismiss() {

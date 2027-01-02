@@ -17,8 +17,12 @@ protocol StubsCoordinator: AnyObject {
 final class DefaultStubsCoordinator: StubsCoordinator {
     weak var navigationController: UINavigationController?
 
+    /// Held here because the details screens keep only a weak reference to it.
+    private let moviesCoordinator: MoviesCoordinator
+
     init(navigationController: UINavigationController?) {
         self.navigationController = navigationController
+        moviesCoordinator = DefaultMoviesCoordinator(navigationController: navigationController)
     }
 
     func showAllStubs() {
@@ -41,7 +45,6 @@ final class DefaultStubsCoordinator: StubsCoordinator {
     }
 
     func showMovieDetails(for film: FavoriteFilm) {
-        let moviesCoordinator = DefaultMoviesCoordinator(navigationController: navigationController)
         let detailsVC = MoviesViewFactory.makeMovieDetails(media: film.asMedia, coordinator: moviesCoordinator)
         navigationController?.pushViewController(detailsVC, animated: true)
     }
